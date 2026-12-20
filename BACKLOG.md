@@ -6,17 +6,6 @@ last_groomed: 2026-12-20
 ---
 
 ## Doing
-### B-010 Recover when the Touch Bar picture stops updating  `P1`
-- Added: 2026-12-20 · source: app review, session 261220-fresh-elk
-- Done when:
-  1. `./test.sh` passes with cases for: capture exits non-zero, output file missing, output not a valid image, capture still running after its time limit (it is terminated and counts as a failure), and an unchanged valid frame (counts as no failure and no error).
-  2. After three failures in a row the bar shows a non-interactive status saying the picture stopped updating, with a Retry action; while it shows, a click on the bar sends no touch and no Essentials action (tested).
-  3. A valid frame after failures, from Retry or the next capture, restores the picture and clicks without quitting (tested).
-  4. `./build.sh` succeeds, and a live `--snapshot` run on this Mac logs no capture failure.
-- Notes: `TouchBarEngine.grab()` does not check the capture exit status or bound its wait; `BarView` keeps the last image. Make the capture command injectable so tests fake it; the timeout must not block the main thread.
-- Promoted: 2026-12-20 · by: 261220-fresh-elk
-- Sprint: 261220-witty-channel · worker: 261220-wide-titanium · attempt: 1
-
 ### B-012 Make Essentials controls usable without a mouse  `P2`
 - Added: 2026-12-20 · source: app review, session 261220-fresh-elk
 - Done when:
@@ -61,6 +50,11 @@ last_groomed: 2026-12-20
 ## Blocked
 
 ## Done
+### B-010 Recover when the Touch Bar picture stops updating  `P1`
+- Added: 2026-12-20 · source: app review, session 261220-fresh-elk
+- Done: 2026-12-20 · 1-3: `./test.sh` "capture" passes after the merge with B-011, B-013 and B-014 (non-zero exit, missing file, non-image, real timeout stopped, unchanged frame; stale overlay blocks clicks and taps; Retry or the next frame restores them) · 4: `./build.sh` ok; worker's three live `--snapshot` runs logged no capture failure · commit 76e7a8d
+- Notes: screencapture reports "Touch Bar not available" for about 100 ms after start; failures in the first 2 s after start() are ignored for that reason.
+
 ### B-014 Act only on Essentials buttons the picture proves are there  `P2`
 - Added: 2026-12-20 · source: split from B-007 by sprint 261220-witty-channel
 - Done: 2026-12-20 · 1: seven real 2170 x 60 frames in `Tests/fixtures/` with a README (slider frame stands in for "no Control Strip visible"; no app-only full bar could be produced) · 2-3: `./test.sh` "controls" passes after the merge with B-011 and B-013 · 4: `Control.at(x:image:strip:)`, `MiniCustomized` absent before and after · 5: `./build.sh` ok · commit 678c2d2
