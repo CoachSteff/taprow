@@ -4,6 +4,8 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-20
+
 ### Added
 
 - A menu item hides the Dock while Taprow shows, so the bar can sit at the bottom edge of the screen; your own Dock setting comes back when you untick it, quit, or after a crash (B-015)
@@ -39,6 +41,7 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 - Clicks land on the right button when another app adds its own to the Control Strip, and buttons that cannot work say why (B-007)
 - The bar fills the width of the screen and sits right above the Dock, or at the very bottom when the Dock is hidden or on the side (B-008)
 
-[Unreleased]: https://github.com/CoachSteff/taprow/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/CoachSteff/taprow/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/CoachSteff/taprow/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/CoachSteff/taprow/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/CoachSteff/taprow/releases/tag/v0.1.0
