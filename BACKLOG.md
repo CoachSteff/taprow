@@ -33,7 +33,6 @@ last_groomed: 2026-12-20
 - Sprint: 261220-airy-sequoia · worker: 261220-brisk-chrome · attempt: 1
 
 ## Ready
-
 ### B-003 Guide new users through setup in one window  `P1`
 - Added: 2026-12-20 · source: Steff
 - Done when:
@@ -55,15 +54,21 @@ last_groomed: 2026-12-20
   2. The bar follows when screens are added, removed or resized.
 - Progress: 2026-12-20, the bar spans the screen at its own height, right above a visible Dock. macOS keeps the Dock at the screen edge, so nothing can go below a visible one.
 
-## Open
-### B-018 Let users customise the Touch Bar, as on a real MacBook Pro  `P3`
+### B-018 Let users customise the Control Strip, as on a real MacBook Pro  `P3`
 - Added: 2026-12-20 · source: Steff
-- Done when: (not yet defined; first find out which of the two routes work)
-- Route 1, Control Strip: System Settings shows "Customize Control Strip" only on Touch Bar hardware, but the choice lives in `com.apple.controlstrip` (`MiniCustomized`, `FullCustomized`), which Taprow already reads. Taprow could edit it in its own Settings (B-017) and restart ControlStrip. Essentials only knows the four default buttons, so other buttons need Taprow Touch.
-- Route 2, app buttons: "View > Customize Touch Bar…" in apps such as Safari and Mail opens a palette whose items are dragged onto the bar. Untested whether a drag onto Taprow's on-screen bar reaches the simulated Touch Bar.
-- Checked: 2026-12-20, not tried on this Mac yet.
-- Investigation: sprint 261220-airy-sequoia · worker: 261220-warm-granite · attempt: 1
+- Done when:
+  1. A Control Strip pane in Settings (B-017) adds, removes and reorders up to four buttons from ControlStrip's own list; after Save, `defaults read com.apple.controlstrip MiniCustomized` prints exactly that order.
+  2. Within 5 s of Save, `pgrep ControlStrip` gives a new PID and `screencapture -b` shows the chosen buttons (compare the fixture from the investigation, `r1-03-mini-after-killall.png`, added to `Tests/fixtures/`).
+  3. Save writes only `MiniCustomized` and `FullCustomized`: a test exports the domain before and after, every other key unchanged.
+  4. "Restore defaults" removes both keys; `defaults read com.apple.controlstrip` shows neither and the snapshot shows brightness, volume, mute, Siri.
+  5. The ControlStrip restart does not trip "picture stopped updating" (no such log line within 10 s of Save).
+  6. `./test.sh`: with the `r1-03` frame and that strip, `Control.at` finds mute at x 1049 and nil for the other three.
+  7. In Essentials mode the pane says other buttons work only with Taprow Touch (seen in `--render-settings`, light and dark).
+  8. With Taprow Touch access, `--tap 788` (the arrow) then `--snapshot` shows the expanded strip in the `FullCustomized` order.
+- Investigation: 2026-12-20, worker 261220-warm-granite, report in sprint 261220-airy-sequoia's data folder (`b018/report.md`). Route 1 (Control Strip): writing `MiniCustomized` and `killall ControlStrip` shows the new strip within 4 s, no permission needed; notifications don't reload it. Restore with `defaults write <domain> <xml>`, because `defaults import` merges. Route 2 (dragging from an app's "Customize Touch Bar…" palette): does not work, the palette covers Taprow's strip and drops never reach the bar; only forwarding the drag through Taprow Touch could, not tried. Checked by the lead: domain identical to the original afterwards, snapshot shows screen lock, Focus, screenshot, mute.
+- Promoted: 2026-12-20 · by: sprint
 
+## Open
 ### B-009 Test on older macOS versions  `P2`
 - Added: 2026-12-20 · source: session, README
 - Done when:
