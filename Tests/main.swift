@@ -10,6 +10,8 @@ let tests: [(String, () -> Void)] = [
     ("bar layout", testBarLayout),
     ("touch mode", testTouchMode),
     ("bar choice", testBarChoice),
+    ("dock choice", testDockChoice),
+    ("dock placement", testDockPlacement),
     ("controls", testControls),
     ("essentials", testEssentials),
     ("capture", testCapture),

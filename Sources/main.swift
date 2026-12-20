@@ -25,6 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             renderSetup(to: CommandLine.arguments[i + 1])
             return
         }
+        // A crash may have left the Dock hidden by Taprow: put back what the user had.
+        DockChoice().restore()
         // Quit cleanly on a plain `kill` too, so the Touch Bar engine is always switched off again.
         signal(SIGTERM, SIG_IGN)
         termination = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
@@ -67,7 +69,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
     }
 
-    func applicationWillTerminate(_ notification: Notification) { engine?.stop() }
+    func applicationWillTerminate(_ notification: Notification) {
+        engine?.stop()
+        DockChoice().restore()
+    }
 
     /// Opening Taprow again from Finder while it runs: show the way in.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -85,6 +90,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             item.state = on ? .on : .off
         }
         add("Show Touch Bar", #selector(toggle), on: panel?.isVisible == true)
+        // Only with the Dock at the bottom: a Dock on the side never covers the bar's edge.
+        let dock = SystemDock()
+        if dock.atBottom { add("Hide the Dock while Taprow shows", #selector(toggleDock), on: dock.autohide) }
         menu.addItem(withTitle: "Essentials", action: nil, keyEquivalent: "").submenu = essentials.menu
         menu.addItem(.separator())
         // Only once Taprow Touch has access; before that, setup is the way to every button.
@@ -113,6 +121,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         } else {
             show()
             if allowed { BarChoice().store(hidden: false) }
+        }
+    }
+
+    @objc private func toggleDock() {
+        if SystemDock().autohide { DockChoice().restore() } else { DockChoice().hide() }
+        // The Dock changes the visible area a moment after the write, so place the bar again then.
+        for delay in [0.3, 1.5] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.panel?.fit() }
         }
     }
 
