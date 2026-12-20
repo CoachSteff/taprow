@@ -112,8 +112,8 @@ func overflow() -> AXUIElement? {
     }
     return nil
 }
-func selected(_ e: AXUIElement) -> String? {
-    find(e, 3) { attr($0, "AXRole") as? String == "AXMenuItem" && attr($0, "AXSelected") as? Bool == true }.flatMap { attr($0, "AXTitle") as? String }
+func selected(_ menu: AXUIElement) -> String? {
+    kids(menu).first { attr($0, "AXSelected") as? Bool == true }.flatMap { attr($0, "AXTitle") as? String }
 }
 // Opens the status menu, then only arrow keys and Return: down to Essentials, right, down to the item.
 func viaMenu(_ title: String) {
@@ -129,10 +129,11 @@ func viaMenu(_ title: String) {
     }
     for _ in 0..<10 where selected(menu) != "Essentials" { key(down) }
     key(right)
-    print("  Essentials submenu:", kids(essentials).flatMap(kids).map { "\(attr($0, "AXTitle") as? String ?? "")\(attr($0, "AXEnabled") as? Bool == true ? "" : " (off)")" })
-    for _ in 0..<10 where selected(essentials) != title { key(down) }
-    print("  Return on:", selected(essentials) ?? "nothing")
-    guard selected(essentials) == title else { key(53); key(53); return report(false, "the keyboard reaches \(title)") }
+    guard let submenu = kids(essentials).first else { key(53); return report(false, "Essentials opens a submenu") }
+    print("  Essentials submenu:", kids(submenu).map { "\(attr($0, "AXTitle") as? String ?? "")\(attr($0, "AXEnabled") as? Bool == true ? "" : " (off)")" })
+    for _ in 0..<10 where selected(submenu) != title { key(down) }
+    print("  Return on:", selected(submenu) ?? "nothing")
+    guard selected(submenu) == title else { key(53); key(53); return report(false, "the keyboard reaches \(title)") }
     key(enter)
     wait(0.5)
 }
@@ -155,22 +156,32 @@ if let was = Sound.muted {
     report(now == !was, "Essentials > Mute from the keyboard: \(was) -> \(now.map(String.init) ?? "none") -> back \(Sound.muted.map(String.init) ?? "none")")
 }
 
-// Siri last, since it comes to the front.
-func siriShows() -> Bool {
+// Siri last, since it comes to the front. Its panel belongs to another process, which takes Escape to close.
+func siriWindows() -> [[String: Any]] {
     let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
-    return list.contains { ($0[kCGWindowOwnerName as String] as? String)?.contains("Siri") == true && ($0[kCGWindowLayer as String] as? Int ?? 0) > 0 }
+    return list.filter { ($0[kCGWindowOwnerName as String] as? String)?.contains("Siri") == true && ($0[kCGWindowLayer as String] as? Int ?? 0) > 0 }
+}
+func siriShows() -> Bool { !siriWindows().isEmpty }
+func closeSiri() {
+    for _ in 0..<6 where siriShows() {
+        for pid in Set(siriWindows().compactMap { $0[kCGWindowOwnerPID as String] as? pid_t }) {
+            for down in [true, false] { CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: down)?.postToPid(pid); wait(0.05) }
+        }
+        wait(1)
+    }
+    NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Siri").forEach { $0.terminate() }
+    wait(1)
 }
 if let siri = buttons["Siri"] {
     AXUIElementPerformAction(siri, "AXPress" as CFString)
     wait(2)
     report(siriShows(), "pressing Siri opens Siri")
-    key(53) // Escape closes it again
-    wait(1.5)
+    closeSiri()
     if siriShows() { print("skip Essentials > Open Siri: Siri is still open") } else {
         viaMenu("Open Siri")
         wait(2)
         report(siriShows(), "Essentials > Open Siri from the keyboard opens Siri")
-        key(53)
+        closeSiri()
     }
 }
 restore()

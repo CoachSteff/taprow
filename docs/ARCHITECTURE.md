@@ -60,6 +60,12 @@ To see every setup screen, light and dark, without touching a permission (the fo
 build/Taprow.app/Contents/MacOS/Taprow --render-setup /tmp/setup
 ```
 
+The bar is one picture, so without Taprow Touch it gives VoiceOver its own buttons for brightness, volume, mute and Siri, placed where they are drawn; one this Mac can't change is off, with the reason as help. The keyboard gets the same four in the status menu under Essentials, so the bar itself never takes the focus. To check both with the Accessibility permission, start Taprow with `open -g build/Taprow.app --args --essentials`, then run the live check, which presses every button, clicks the bar, walks the menu with arrow keys and puts every value back:
+
+```bash
+swiftc -swift-version 5 -o build/live-check Sources/Controls.swift Sources/BarLayout.swift Sources/Essentials.swift Tests/live/main.swift && build/live-check
+```
+
 ## The helper
 
 Full access goes to the smallest possible program.
