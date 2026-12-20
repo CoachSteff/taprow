@@ -56,6 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("Show Touch Bar", #selector(toggle), on: panel?.isVisible == true)
         add("Move Back Above the Dock", #selector(recenter))
         if !allowed { add("Allow Screen Recording…", #selector(allow)) }
+        else if engine?.touchAllowed == false { add("Make Every Button Work…", #selector(allowTouch)) }
         menu.addItem(.separator())
         add("Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
@@ -84,6 +85,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !CGRequestScreenCaptureAccess() { openPrivacySettings("Privacy_ScreenCapture") }
     }
 
+    @objc private func allowTouch() {
+        let alert = NSAlert()
+        alert.messageText = "Give “icebar touch” full access?"
+        alert.informativeText = "macOS only lets an app press the buttons on the Touch Bar if it may control your whole Mac and reach all your data. Only the small helper “icebar touch” gets that access, not icebar itself, and it does nothing but pass on your touches.\n\nWithout it, brightness, volume, mute and Siri keep working."
+        alert.addButton(withTitle: "Continue")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate()
+        if alert.runModal() == .alertFirstButtonReturn {
+            engine?.askForTouch()
+            openPrivacySettings("Privacy_Accessibility")
+        }
+    }
+
     private func openPrivacySettings(_ pane: String) {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
     }
@@ -108,7 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         if args.contains("--selftest") {
-            if let was = Sound.muted { panel?.bar?.tap(x: 977); let now = Sound.muted; Sound.muted = was
+            if let was = Sound.muted { Sound.muted = !was; let now = Sound.muted; Sound.muted = was
                 log.notice("mute: \(was) -> \(now.map(String.init) ?? "none", privacy: .public) -> \(Sound.muted.map(String.init) ?? "none", privacy: .public)") }
             if let was = Sound.volume { Sound.volume = max(0, was - 0.1); let now = Sound.volume ?? -1; Sound.volume = was
                 log.notice("volume: \(was) -> \(now) -> \(Sound.volume ?? -1)") }

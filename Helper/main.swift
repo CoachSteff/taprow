@@ -1,0 +1,83 @@
+// icebar touch: the only part of icebar that may hold "System & App Protection Override".
+// It runs the simulated Touch Bar and passes touches on to it. Nothing else: no files, no network,
+// no keyboard, no screen. Keep it that small.
+//
+// icebar starts it and talks to it over a private pipe:
+//   in:   "down x y", "drag x y", "up x y" in bar points, and "ask" to request the permission
+//   out:  "allowed 0" or "allowed 1"
+// It ends when the pipe closes, so it never outlives icebar.
+import AppKit
+import Security
+
+setvbuf(stdout, nil, _IOLBF, 0)
+
+func refuse(_ why: String) -> Never {
+    FileHandle.standardError.write(Data("icebar touch: \(why)\n".utf8))
+    exit(1)
+}
+
+/// Only a genuine icebar, signed by the same developer as this helper, may send touches.
+func checkParent() {
+    var me: SecCode?, meStatic: SecStaticCode?, info: CFDictionary?
+    guard SecCodeCopySelf([], &me) == errSecSuccess, let me,
+          SecCodeCopyStaticCode(me, [], &meStatic) == errSecSuccess, let meStatic,
+          SecCodeCopySigningInformation(meStatic, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+          let team = (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String
+    else { refuse("not signed with a developer certificate") }
+    var parent: SecCode?, requirement: SecRequirement?
+    let rule = "identifier \"io.github.coachsteff.icebar\" and anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""
+    guard SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: getppid()] as CFDictionary, [], &parent) == errSecSuccess, let parent,
+          SecRequirementCreateWithString(rule as CFString, [], &requirement) == errSecSuccess, let requirement,
+          SecCodeCheckValidity(parent, [], requirement) == errSecSuccess
+    else { refuse("not started by icebar") }
+}
+checkParent()
+
+typealias CreateSimulator = @convention(c) (Int, CFDictionary?) -> Unmanaged<AnyObject>?
+typealias Invalidate = @convention(c) (AnyObject) -> Void
+typealias PostMouse = @convention(c) (AnyObject, UInt, CGPoint) -> Void
+typealias ScreenSize = @convention(c) () -> CGSize
+
+dlopen("/System/Library/PrivateFrameworks/DFRFoundation.framework/DFRFoundation", RTLD_NOW)
+func find<T>(_ name: String, _ type: T.Type) -> T? {
+    dlsym(UnsafeMutableRawPointer(bitPattern: -2), name).map { unsafeBitCast($0, to: type) }
+}
+guard let create = find("DFRTouchBarSimulatorCreate", CreateSimulator.self),
+      let invalidate = find("DFRTouchBarSimulatorInvalidate", Invalidate.self),
+      let post = find("DFRTouchBarSimulatorPostEventWithMouseActivity", PostMouse.self),
+      let size = find("DFRGetScreenSize", ScreenSize.self)?(),
+      // Style 2 is what macOS itself uses for its simulated Touch Bar.
+      let simulator = create(2, nil)?.takeRetainedValue()
+else { refuse("no simulated Touch Bar") }
+
+var allowed = CGPreflightPostEventAccess()
+print("allowed \(allowed ? 1 : 0)")
+Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
+    let now = CGPreflightPostEventAccess()
+    if now != allowed { allowed = now; print("allowed \(now ? 1 : 0)") }
+}
+
+func handle(_ line: Substring) {
+    if line == "ask" { if !allowed { CGRequestPostEventAccess() }; return }
+    let parts = line.split(separator: " ")
+    let kinds: [Substring: NSEvent.EventType] = ["down": .leftMouseDown, "drag": .leftMouseDragged, "up": .leftMouseUp]
+    guard allowed, parts.count == 3, let kind = kinds[parts[0]], let x = Double(parts[1]), let y = Double(parts[2]),
+          x.isFinite, y.isFinite else { return }
+    post(simulator, kind.rawValue, CGPoint(x: min(max(x, 0), size.width), y: min(max(y, 0), size.height)))
+}
+
+var pending = ""
+let input = DispatchSource.makeReadSource(fileDescriptor: STDIN_FILENO, queue: .main)
+input.setEventHandler {
+    var bytes = [UInt8](repeating: 0, count: 4096)
+    let n = read(STDIN_FILENO, &bytes, bytes.count)
+    guard n > 0 else { invalidate(simulator); exit(0) }
+    pending += String(decoding: bytes[0..<n], as: UTF8.self)
+    while let end = pending.firstIndex(of: "\n") {
+        handle(pending[..<end])
+        pending.removeSubrange(...end)
+    }
+    if pending.count > 200 { pending = "" }
+}
+input.resume()
+RunLoop.main.run()

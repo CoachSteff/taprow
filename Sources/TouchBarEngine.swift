@@ -3,12 +3,10 @@ import os
 
 let log = Logger(subsystem: "io.github.coachsteff.icebar", category: "engine")
 
-/// Runs the Touch Bar that still ships inside macOS, as a simulated one. The simulator is private
-/// API, looked up by name at run time, so a macOS version without it gives `init? == nil` instead
-/// of a crash. The picture comes from Apple's `screencapture -b`; docs/ARCHITECTURE.md says why.
+/// Shows the Touch Bar that still ships inside macOS. The helper runs it as a simulated one, through
+/// private API looked up by name, so a macOS version without it gives `init? == nil` instead of a
+/// crash. The picture comes from Apple's `screencapture -b`; docs/ARCHITECTURE.md says why.
 final class TouchBarEngine {
-    private typealias CreateSimulator = @convention(c) (Int, CFDictionary?) -> Unmanaged<AnyObject>?
-    private typealias Invalidate = @convention(c) (AnyObject) -> Void
     private typealias ScreenSize = @convention(c) () -> CGSize
 
     /// Each capture costs about 40 ms of processor time, so the pace follows what you are doing.
@@ -18,9 +16,7 @@ final class TouchBarEngine {
         return sinceKey < 1.5 ? 0.2 : 1
     }
 
-    private let createSimulator: CreateSimulator
-    private let invalidate: Invalidate
-    private var simulator: AnyObject?
+    private let helper = TouchHelper()
 
     private let queue = DispatchQueue(label: "icebar.capture", qos: .userInteractive)
     private let file = FileManager.default.temporaryDirectory.appendingPathComponent("icebar-\(getpid()).png")
@@ -38,20 +34,16 @@ final class TouchBarEngine {
         func find<T>(_ name: String, _ type: T.Type) -> T? {
             dlsym(UnsafeMutableRawPointer(bitPattern: -2), name).map { unsafeBitCast($0, to: type) }
         }
-        guard let create = find("DFRTouchBarSimulatorCreate", CreateSimulator.self),
-              let invalidate = find("DFRTouchBarSimulatorInvalidate", Invalidate.self),
+        guard dlsym(UnsafeMutableRawPointer(bitPattern: -2), "DFRTouchBarSimulatorCreate") != nil,
               let size = find("DFRGetScreenSize", ScreenSize.self)?(), size.width > 0, size.height > 0
         else { return nil }
-        createSimulator = create
-        self.invalidate = invalidate
         self.size = size
     }
 
     func start() {
-        guard simulator == nil else { return }
-        // Style 2 is what macOS itself uses for its simulated Touch Bar.
-        simulator = createSimulator(2, nil)?.takeRetainedValue()
-        guard simulator != nil else { log.error("no simulated Touch Bar"); return }
+        guard !helper.running else { return }
+        helper.start()
+        guard helper.running else { return }
         poke()
         capture()
     }
@@ -59,9 +51,17 @@ final class TouchBarEngine {
     func stop() {
         next?.cancel()
         next = nil
-        if let simulator { invalidate(simulator) }
-        simulator = nil
+        helper.stop()
         try? FileManager.default.removeItem(at: file)
+    }
+
+    var touchAllowed: Bool { helper.allowed }
+    func askForTouch() { helper.send("ask") }
+
+    /// kind is "down", "drag" or "up"; the point is in bar points.
+    func touch(_ kind: String, at point: CGPoint) {
+        helper.send("\(kind) \(point.x) \(point.y)")
+        poke()
     }
 
     /// Something is about to change: refresh at full speed for a moment instead of the idle pace.
@@ -73,7 +73,7 @@ final class TouchBarEngine {
     private func capture() {
         next?.cancel()
         next = nil
-        guard simulator != nil, !capturing else { return }
+        guard helper.running, !capturing else { return }
         capturing = true
         captures += 1
         queue.async { [weak self] in
@@ -81,7 +81,7 @@ final class TouchBarEngine {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.capturing = false
-                guard self.simulator != nil else { return }
+                guard self.helper.running else { return }
                 if let image { self.onFrame?(image) }
                 let item = DispatchWorkItem { [weak self] in self?.capture() }
                 self.next = item

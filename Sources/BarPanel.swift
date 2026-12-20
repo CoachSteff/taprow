@@ -1,7 +1,7 @@
 import AppKit
 
-/// The live picture. macOS lets only fully trusted apps pass touches on to the Touch Bar, so
-/// icebar carries out the Control Strip buttons itself; the rest of the bar is view-only.
+/// The live picture. With the helper allowed, every click and drag becomes a touch on the real bar.
+/// Without it, icebar carries out the Control Strip buttons itself and the rest is view-only.
 final class BarView: NSView {
     private let engine: TouchBarEngine
     private var image: CGImage?
@@ -22,9 +22,25 @@ final class BarView: NSView {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var mouseDownCanMoveWindow: Bool { false }
-    override func mouseDown(with event: NSEvent) { tap(x: convert(event.locationInWindow, from: nil).x * engine.size.width / bounds.width) }
+    override func mouseDown(with event: NSEvent) {
+        if engine.touchAllowed { engine.touch("down", at: point(event)) } else { carryOut(x: point(event).x) }
+    }
+    override func mouseDragged(with event: NSEvent) { if engine.touchAllowed { engine.touch("drag", at: point(event)) } }
+    override func mouseUp(with event: NSEvent) { if engine.touchAllowed { engine.touch("up", at: point(event)) } }
 
+    private func point(_ event: NSEvent) -> CGPoint {
+        let p = convert(event.locationInWindow, from: nil)
+        return CGPoint(x: p.x * engine.size.width / bounds.width, y: p.y * engine.size.height / bounds.height)
+    }
+
+    /// A short tap, for the checks in --snapshot.
     func tap(x: CGFloat) {
+        guard engine.touchAllowed else { return carryOut(x: x) }
+        engine.touch("down", at: CGPoint(x: x, y: 15))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [engine] in engine.touch("up", at: CGPoint(x: x, y: 15)) }
+    }
+
+    private func carryOut(x: CGFloat) {
         switch Control.at(x: x, barWidth: engine.size.width) {
         case .brightness:
             if let now = Brightness.value { slide(now, "sun.min.fill", "sun.max.fill") { Brightness.value = $0 } }
