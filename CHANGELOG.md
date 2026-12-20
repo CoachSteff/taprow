@@ -4,9 +4,12 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-20
+
 ### Added
 
 - People who gave Taprow Touch full access can choose the essentials again, from setup or the menu bar; the choice is remembered (B-011)
+- Brightness, volume, mute and Siri can be found and pressed with VoiceOver, and reached from the keyboard through an Essentials menu in the menu bar (B-012)
 
 ### Fixed
 
@@ -27,5 +30,6 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 - Clicks land on the right button when another app adds its own to the Control Strip, and buttons that cannot work say why (B-007)
 - The bar fills the width of the screen and sits right above the Dock, or at the very bottom when the Dock is hidden or on the side (B-008)
 
-[Unreleased]: https://github.com/CoachSteff/taprow/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/CoachSteff/taprow/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/CoachSteff/taprow/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/CoachSteff/taprow/releases/tag/v0.1.0

@@ -6,17 +6,6 @@ last_groomed: 2026-12-20
 ---
 
 ## Doing
-### B-012 Make Essentials controls usable without a mouse  `P2`
-- Added: 2026-12-20 · source: app review, session 261220-fresh-elk
-- Done when:
-  1. With Taprow Touch off, the bar exposes brightness, volume, mute and Siri to accessibility as buttons with those names and a press action; a script that reads the bar's accessibility tree on this Mac lists all four, and pressing each one through accessibility carries it out (values restored afterwards).
-  2. A control this Mac cannot change is exposed as unavailable, with the reason as its help text.
-  3. The same four controls can be reached from the keyboard without focusing the bar: a menu bar submenu, reachable with the standard menu bar keyboard focus, carries them out.
-  4. The panel stays non-activating: after a mouse `--tap`, the frontmost app is the one that was frontmost before (checked with `osascript`).
-  5. `./build.sh` and `./test.sh` succeed.
-- Notes: the live bar is drawn as an image and its click targets are not exposed as named controls. A VoiceOver pass by a person is still worth doing after this; it is not a criterion here.
-- Promoted: 2026-12-20 · by: 261220-fresh-elk
-- Sprint: 261220-witty-channel · worker: 261220-onyx-bloom · attempt: 1
 
 ## Ready
 
@@ -50,24 +39,34 @@ last_groomed: 2026-12-20
 ## Blocked
 
 ## Done
+### B-012 Make Essentials controls usable without a mouse  `P2`
+- Added: 2026-12-20 · source: app review, session 261220-fresh-elk
+- Done: 2026-12-20 · 1: live accessibility script (`Tests/live/`) lists AXButton Brightness, Volume, Mute, Siri with AXPress and presses each, values restored · 2: unavailable state with the reason as help text covered by `./test.sh` "essentials"; on this Mac every control can change, so not seen live · 3: Essentials submenu in the status menu, driven live with arrow keys and Return · 4: frontmost app unchanged after `--tap 905` and after a real click · 5: `./test.sh` 6 groups and `./build.sh` pass after merging all sprint items · commit ecc3ccf
+- Notes: on a full menu bar macOS 27 tucks Taprow's icon under "Show Hidden Menu Bar Items"; reaching it with Control-F8 was not tested. A VoiceOver pass by a person is still worth doing.
+- Released: v0.2.0
+
 ### B-010 Recover when the Touch Bar picture stops updating  `P1`
 - Added: 2026-12-20 · source: app review, session 261220-fresh-elk
 - Done: 2026-12-20 · 1-3: `./test.sh` "capture" passes after the merge with B-011, B-013 and B-014 (non-zero exit, missing file, non-image, real timeout stopped, unchanged frame; stale overlay blocks clicks and taps; Retry or the next frame restores them) · 4: `./build.sh` ok; worker's three live `--snapshot` runs logged no capture failure · commit 76e7a8d
 - Notes: screencapture reports "Touch Bar not available" for about 100 ms after start; failures in the first 2 s after start() are ignored for that reason.
+- Released: v0.2.0
 
 ### B-014 Act only on Essentials buttons the picture proves are there  `P2`
 - Added: 2026-12-20 · source: split from B-007 by sprint 261220-witty-channel
 - Done: 2026-12-20 · 1: seven real 2170 x 60 frames in `Tests/fixtures/` with a README (slider frame stands in for "no Control Strip visible"; no app-only full bar could be produced) · 2-3: `./test.sh` "controls" passes after the merge with B-011 and B-013 · 4: `Control.at(x:image:strip:)`, `MiniCustomized` absent before and after · 5: `./build.sh` ok · commit 678c2d2
 - Notes: the four/five detection is now strict (clear separator lines required). The fixtures come from one MacBook Pro; a frame from the Mac Studio or an external display that scores in between makes Essentials clicks do nothing. Worth a look under B-007's hardware checks.
+- Released: v0.2.0
 
 ### B-013 Remember whether the Touch Bar is hidden  `P3`
 - Added: 2026-12-20 · source: app review, session 261220-fresh-elk
 - Done: 2026-12-20 · 1: `./test.sh` "bar choice" passes (hidden, shown, nothing stored, round trip) · 2: Show/Hide store the choice; launch, at login too, goes through `BarChoice.showAtLaunch` (read in code) · 3: live under the lock, hidden gave no window and no screencapture in 5 s plus the log line, shown gave the bar; choice set with `defaults write`, same key as the menu · 4: `./build.sh` ok · commit 1ceb62b
+- Released: v0.2.0
 
 ### B-011 Let users switch back to Essentials after enabling Taprow Touch  `P2`
 - Added: 2026-12-20 · source: app review, session 261220-fresh-elk
 - Done: 2026-12-20 · 1: setup renders the two-option choice with the System Settings sentence, light and dark (9-choice-full-essentials, 8-choice-full); menu radio items shown only with access, read in code · 2-4: `./test.sh` "touch mode" passes (routing, relaunch via fresh UserDefaults suite, back to every button without a new grant) · 5: `./build.sh` ok · commit 3237bb5
 - Notes: switching modes while a touch is held down sends no "up" to the helper; harmless via the menu, worth a look if a shortcut is ever added.
+- Released: v0.2.0
 
 ### B-005 Publish the source to the public-repo standard  `P1`
 - Added: 2026-12-20 · source: Steff
