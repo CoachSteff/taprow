@@ -30,13 +30,6 @@ last_groomed: 2026-12-20
   2. The bar follows when screens are added, removed or resized.
 - Progress: 2026-12-20, the bar spans the screen at its own height, right above a visible Dock. macOS keeps the Dock at the screen edge, so nothing can go below a visible one.
 
-## Open
-### B-009 Test on older macOS versions  `P2`
-- Added: 2026-12-20 · source: session, README
-- Done when:
-  1. Taprow ran on macOS 15 and 26, or the README names the oldest version that works.
-
-## Blocked
 ### B-015 Put the bar at the screen edge when the Dock is always shown  `P2`
 - Added: 2026-12-20 · source: Steff (screenshot: bar sits above a visible Dock)
 - Done when:
@@ -45,9 +38,16 @@ last_groomed: 2026-12-20
   3. `./test.sh` passes, including a case for the placement rule in `BarLayout.strip`.
 - Cause: `BarLayout.strip` (Sources/BarLayout.swift:10) starts the bar at `visibleFrame.minY`, the top of a visible Dock, by design (B-008). macOS pins the Dock to the screen edge and gives apps no way to reserve space below it, so the bar cannot go underneath a visible Dock.
 - Proposal: a menu item "Hide the Dock while Taprow shows" that turns on Dock auto-hide through System Events (`set autohide of dock preferences to true`, one Automation prompt) and puts it back on quit or untick. A hidden Dock already slides over the bar (window level just below the Dock).
-- Waiting on: Steff, is changing the Dock setting for her acceptable, or should the bar stay above a visible Dock and only the README explain it?
+- Decided: 2026-12-20, Steff accepts that Taprow changes the Dock setting, opt-in and restored.
 
 
+## Open
+### B-009 Test on older macOS versions  `P2`
+- Added: 2026-12-20 · source: session, README
+- Done when:
+  1. Taprow ran on macOS 15 and 26, or the README names the oldest version that works.
+
+## Blocked
 ## Done
 ### B-012 Make Essentials controls usable without a mouse  `P2`
 - Added: 2026-12-20 · source: app review, session 261220-fresh-elk
