@@ -7,6 +7,7 @@ final class BarView: NSView {
     private var image: CGImage?
     private var split: CGFloat?
     private var shift: CGFloat? // of the click going on, so a drag stays in one part of the bar
+    private var elements: [Control: EssentialElement] = [:]
 
     init(engine: TouchBarEngine) {
         self.engine = engine
@@ -58,26 +59,45 @@ final class BarView: NSView {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [engine] in engine.touch("up", at: CGPoint(x: x, y: 15)) }
     }
 
-    private func carryOut(x: CGFloat) {
-        switch Control.at(x: x, barWidth: engine.size.width, image: image) {
-        case .brightness:
-            if let now = Brightness.value { slide(now, "sun.min.fill", "sun.max.fill") { Brightness.value = $0 } }
-            else { say("This display doesn’t let your Mac change its brightness.") }
-        case .volume:
-            if let now = Sound.volume { slide(now, "speaker.fill", "speaker.wave.3.fill") { Sound.volume = $0 } }
-            else { say("This sound output has no volume your Mac can change.") }
-        case .mute:
-            if let muted = Sound.muted { Sound.muted = !muted }
-            else { say("Your Mac can’t mute this sound output.") }
-        case .siri:
-            NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: "/System/Applications/Siri.app"), configuration: .init())
-        case nil:
+    private func control(at x: CGFloat) -> Control? { Control.at(x: x, barWidth: engine.size.width, image: image) }
+
+    private func carryOut(x: CGFloat) { carryOut(control(at: x)) }
+
+    private func carryOut(_ control: Control?) {
+        guard let control else {
             if TouchHelper.possible { say("This button needs Taprow Touch.", button: "Set Up…") { [engine] in engine.onSetup?() } }
             else { say("This button only works in a build signed with a developer certificate.") }
             return
         }
+        if let reason = control.unavailable { say(reason) } else {
+            switch control {
+            case .brightness: slide(Brightness.value ?? 0, "sun.min.fill", "sun.max.fill") { Brightness.value = $0 }
+            case .volume: slide(Sound.volume ?? 0, "speaker.fill", "speaker.wave.3.fill") { Sound.volume = $0 }
+            case .mute: Sound.muted = !(Sound.muted ?? false)
+            case .siri: Control.openSiri()
+            }
+        }
         engine.onClick?()
         engine.poke()
+    }
+
+    // MARK: Accessibility
+
+    // Without Taprow Touch, the Control Strip buttons Taprow carries out itself, where they are drawn.
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .group }
+    override func accessibilityLabel() -> String? { "Touch Bar" }
+    override func accessibilityChildren() -> [Any]? {
+        guard !engine.touchAllowed else { return super.accessibilityChildren() }
+        var shown: [EssentialElement] = []
+        for slot in Control.slots(barWidth: engine.size.width, buttonWidth: Control.buttonWidth(in: image)).reversed() {
+            guard let control = control(at: slot.midX), !shown.contains(where: { $0.control == control }) else { continue }
+            let element = elements[control] ?? EssentialElement(control, parent: self) { [weak self] in self?.carryOut($0) }
+            elements[control] = element
+            element.update(frame: BarLayout.drawn(slot, width: bounds.width))
+            shown.append(element)
+        }
+        return shown + (super.accessibilityChildren() ?? [])
     }
 
     private func say(_ text: String, button: String? = nil, action: (() -> Void)? = nil) {

@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private var model: SetupModel?
     private var poll: Timer?
     private var probing = false
+    private let essentials = EssentialsMenu()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let i = CommandLine.arguments.firstIndex(of: "--render-setup"), CommandLine.arguments.count > i + 1 {
@@ -83,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             item.state = on ? .on : .off
         }
         add("Show Touch Bar", #selector(toggle), on: panel?.isVisible == true)
+        menu.addItem(withTitle: "Essentials", action: nil, keyEquivalent: "").submenu = essentials.menu
         menu.addItem(.separator())
         add("Set Up Taprow…", #selector(openSetup))
         add("Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
