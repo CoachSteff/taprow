@@ -42,6 +42,12 @@ enum BarLayout {
         return CGFloat(start) / 2 - 2
     }
 
+    /// Where a part of the picture right of the split is drawn, in a view of this width.
+    static func drawn(_ part: CGRect, width: CGFloat) -> CGRect {
+        let scale = scale(width), room = width / scale - bar.width
+        return CGRect(x: (part.minX + room) * scale, y: part.minY * scale, width: part.width * scale, height: part.height * scale)
+    }
+
     /// How far a click at x in a view of this width is from the same spot in the picture; nil in the empty middle.
     static func shift(x: CGFloat, width: CGFloat, split: CGFloat?) -> CGFloat? {
         let room = width - bar.width
