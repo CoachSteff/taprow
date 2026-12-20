@@ -1,7 +1,7 @@
 ---
 title: Backlog — Taprow
 project: taprow
-next_id: 10
+next_id: 14
 last_groomed: 2026-12-20
 ---
 
@@ -16,6 +16,12 @@ last_groomed: 2026-12-20
 - Progress: 2026-12-20, criteria 2 to 4 are met. Waiting for Steff's word to publish.
 
 ## Ready
+### B-010 Recover when the Touch Bar picture stops updating  `P1`
+- Added: 2026-12-20 · source: app review, session 261220-fresh-elk
+- Done when: tests cover capture exit failure, missing or invalid output, and a timed-out capture; repeated failures replace the stale picture with a non-interactive status and a Retry action; a fresh valid frame restores normal use without quitting; unchanged valid frames never show an error.
+- Notes: `TouchBarEngine.grab()` does not check the capture exit status or bound its wait; `BarView` keeps the last image.
+- Promoted: 2026-12-20 · by: 261220-fresh-elk
+
 ### B-003 Guide new users through setup in one window  `P1`
 - Added: 2026-12-20 · source: Steff
 - Done when:
@@ -29,7 +35,9 @@ last_groomed: 2026-12-20
 - Done when:
   1. Brightness works on an external Apple display.
   2. The messages for a display or sound output that can't be changed are seen on real hardware.
+  3. In Essentials mode, replay captured fixtures for the collapsed four- and five-button strips, a reordered strip, the expanded strip, and an app-only bar. Only identified, visible Essentials buttons invoke system actions; ambiguous layouts and clicks before the first frame invoke none.
 - Progress: 2026-12-20, built. Clicks land on the right button with four and with five buttons in the Control Strip.
+- Notes: app review found `Control.at` falls back to right-edge positions without checking that the current frame shows the collapsed strip.
 
 ### B-008 Fill the screen width and sit at the bottom  `P2`
 - Added: 2026-12-20 · source: Steff
@@ -37,6 +45,24 @@ last_groomed: 2026-12-20
   1. A hidden Dock slides over the bar and stays usable.
   2. The bar follows when screens are added, removed or resized.
 - Progress: 2026-12-20, the bar spans the screen at its own height, right above a visible Dock. macOS keeps the Dock at the screen edge, so nothing can go below a visible one.
+
+### B-011 Let users switch back to Essentials after enabling Taprow Touch  `P2`
+- Added: 2026-12-20 · source: app review, session 261220-fresh-elk
+- Done when: on a signed build with helper access already granted, selecting Essentials disables forwarding immediately and across relaunch, while the bar and Essentials controls keep working; switching back is explicit and the UI explains that only System Settings can revoke the macOS grant.
+- Notes: setup says the choice can be changed later, but the already-authorised screen only offers Continue.
+- Promoted: 2026-12-20 · by: 261220-fresh-elk
+
+### B-012 Make Essentials controls usable without a mouse  `P2`
+- Added: 2026-12-20 · source: app review, session 261220-fresh-elk
+- Done when: on supported hardware with Taprow Touch off, a tester can find brightness, volume, mute and Siri by name and operate each using the keyboard and VoiceOver; unsupported controls explain why they are unavailable; mouse clicks on the strip still leave the frontmost app focused.
+- Notes: the live bar is drawn as an image and its click targets are not exposed as named controls.
+- Promoted: 2026-12-20 · by: 261220-fresh-elk
+
+### B-013 Remember whether the Touch Bar is hidden  `P3`
+- Added: 2026-12-20 · source: app review, session 261220-fresh-elk
+- Done when: after setup, both Show and Hide survive quit/relaunch and Open at Login; a hidden bar does not start capture; a fresh install still shows the bar once Screen Recording is granted.
+- Notes: launch currently calls `show()` whenever capture is allowed, regardless of the previous choice.
+- Promoted: 2026-12-20 · by: 261220-fresh-elk
 
 ## Open
 ### B-009 Test on older macOS versions  `P2`
