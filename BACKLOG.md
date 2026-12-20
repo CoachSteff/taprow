@@ -6,15 +6,6 @@ last_groomed: 2026-12-20
 ---
 
 ## Doing
-### B-005 Publish the source to the public-repo standard  `P1`
-- Added: 2026-12-20 · source: Steff
-- Done when:
-  1. The `go-public` skill is followed: scan, MIT licence, brand reserved, README notice and badges, issues off, release, then public.
-  2. The README says plainly that the app uses private Apple functions, what full access means, and which macOS version was tested.
-  3. Someone without an Apple certificate can build it and see the bar, with touches off.
-  4. The name passed a first trademark and app store check.
-- Progress: 2026-12-20, criteria 2 to 4 are met. Waiting for Steff's word to publish.
-
 ### B-010 Recover when the Touch Bar picture stops updating  `P1`
 - Added: 2026-12-20 · source: app review, session 261220-fresh-elk
 - Done when:
@@ -104,6 +95,11 @@ last_groomed: 2026-12-20
 ## Blocked
 
 ## Done
+### B-005 Publish the source to the public-repo standard  `P1`
+- Added: 2026-12-20 · source: Steff
+- Done: 2026-12-20 · scan of tree and history clean; `gh repo view` says PUBLIC, MIT, issues off; README notice, badges and the private-functions section are live and the badges resolve; an anonymous clone builds with `SIGN_WITH=- ./build.sh`; the release zip downloads without login and matches the notarized build; name check recorded in 9d4079b · https://github.com/CoachSteff/taprow
+- Released: v0.1.0
+
 ### B-001 Show the real Touch Bar on screen and make it clickable  `P1`
 - Added: 2026-12-20 · source: Steff
 - Done: 2026-12-20 · the bar shows live, its buttons follow the app in front, and brightness, volume, mute and Siri work without access to control the Mac.
