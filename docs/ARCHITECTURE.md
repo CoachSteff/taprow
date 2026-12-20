@@ -2,8 +2,9 @@
 
 | File | What it does |
 |---|---|
-| `Sources/TouchBarEngine.swift` | Creates the simulated Touch Bar through private functions found at run time, captures its picture, sends touches |
-| `Sources/BarPanel.swift` | The floating strip and the view that shows frames and forwards the mouse |
+| `Sources/TouchBarEngine.swift` | Creates the simulated Touch Bar through private functions found at run time, captures its picture |
+| `Sources/Controls.swift` | Brightness, volume, mute and Siri, done by icebar itself, and the slider |
+| `Sources/BarPanel.swift` | The floating strip and the view that shows the picture and handles clicks |
 | `Sources/main.swift` | Menu bar item, permissions, login item, clean shutdown |
 
 ## What was learned about the engine (macOS 27.3, M5 Pro, no physical Touch Bar)
@@ -12,7 +13,8 @@
 - The older `DFRSetStatus` / `SLSDFRDisplayStreamCreate` route only gets a Touch Bar for apps built with an SDK older than 10.15.2.
 - **No live stream for third parties.** `TouchBarServer` checks the caller for Apple's private right `com.apple.private.touchbar.display.stream` and silently drops the request without it. The stream then starts without an error and never delivers a frame, with or without Screen Recording.
 - Apple's own `screencapture -b` (documented in its man page) captures the simulated bar, in about 21 ms, and works under icebar's Screen Recording permission. That is the picture icebar shows.
-- Touches go through `DFRTouchBarSimulatorPostEventWithMouseActivity`, which needs `kTCCServicePostEvent` (Accessibility in System Settings).
+- **No touches without full trust.** `DFRTouchBarSimulatorPostEventWithMouseActivity` works only with `kTCCServicePostEvent`, which belongs to Accessibility. macOS 27.3 calls that "System & App Protection Override" and it opens all data on the Mac. The new per-app variants (`…PerTarget`) need a target app; `TouchBarServer` passes none, so they don't apply (read from its code, not tried). Decision: icebar does not ask for it.
+- Instead icebar carries out the four default Control Strip buttons itself: CoreAudio for sound, `DisplayServices` for the built-in display, and opening Siri. It finds them by position, 72 points each from the right edge, following the user's own order in `com.apple.controlstrip`. It can't see whether an app has hidden the Control Strip.
 - The bar measures 1085 × 30 points, 2170 × 60 pixels.
 
 ## Pace
@@ -24,10 +26,10 @@ Each capture costs about 40 ms of processor time. icebar captures once a second 
 Quit icebar first, then:
 
 ```bash
-open -W ~/Applications/icebar.app --args --snapshot /tmp/bar.png --tap 789
+open -W ~/Applications/icebar.app --args --snapshot /tmp/bar.png --tap 905 --selftest
 ```
 
-This taps the bar at x = 789 (the Control Strip arrow), saves the picture, logs the idle processor use and quits. Start it with `open`, so macOS applies icebar's own permissions. Leave out `--tap` for the picture alone. Read the log with:
+This saves the strip with the volume slider open, logs the idle processor use and quits. `--tap x` clicks at x (0 to 1085; 833 brightness, 905 volume, 977 mute, 1049 Siri). `--selftest` changes mute, volume and brightness for an instant and puts them back. Start it with `open`, so macOS applies icebar's own permission. Read the log with:
 
 ```bash
 /usr/bin/log show --last 5m --predicate 'subsystem == "io.github.coachsteff.icebar"'

@@ -10,7 +10,7 @@ last_groomed: 2026-12-20
 - Added: 2026-12-20 · source: Steff
 - Done when:
   1. With Screen Recording allowed, the strip shows the live Touch Bar.
-  2. With Accessibility allowed, a click on a button in the strip triggers it.
+  2. Brightness, volume, mute and Siri work from the strip, without permission to control the Mac (other buttons are view-only: macOS would require full access).
   3. The buttons change with the app in front.
   4. Quitting switches the engine off.
 

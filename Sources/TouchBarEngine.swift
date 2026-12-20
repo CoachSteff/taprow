@@ -10,7 +10,6 @@ final class TouchBarEngine {
     private typealias CreateSimulator = @convention(c) (Int, CFDictionary?) -> Unmanaged<AnyObject>?
     private typealias Invalidate = @convention(c) (AnyObject) -> Void
     private typealias ScreenSize = @convention(c) () -> CGSize
-    private typealias PostMouse = @convention(c) (AnyObject, UInt, CGPoint) -> Void
 
     /// Each capture costs about 40 ms of processor time, so the pace follows what you are doing.
     private var interval: Double {
@@ -21,7 +20,6 @@ final class TouchBarEngine {
 
     private let createSimulator: CreateSimulator
     private let invalidate: Invalidate
-    private let postMouse: PostMouse
     private var simulator: AnyObject?
 
     private let queue = DispatchQueue(label: "icebar.capture", qos: .userInteractive)
@@ -42,12 +40,10 @@ final class TouchBarEngine {
         }
         guard let create = find("DFRTouchBarSimulatorCreate", CreateSimulator.self),
               let invalidate = find("DFRTouchBarSimulatorInvalidate", Invalidate.self),
-              let size = find("DFRGetScreenSize", ScreenSize.self)?(), size.width > 0, size.height > 0,
-              let mouse = find("DFRTouchBarSimulatorPostEventWithMouseActivity", PostMouse.self)
+              let size = find("DFRGetScreenSize", ScreenSize.self)?(), size.width > 0, size.height > 0
         else { return nil }
         createSimulator = create
         self.invalidate = invalidate
-        postMouse = mouse
         self.size = size
     }
 
@@ -66,12 +62,6 @@ final class TouchBarEngine {
         if let simulator { invalidate(simulator) }
         simulator = nil
         try? FileManager.default.removeItem(at: file)
-    }
-
-    func send(_ event: NSEvent.EventType, at point: CGPoint) {
-        guard let simulator else { return }
-        postMouse(simulator, event.rawValue, point)
-        poke()
     }
 
     /// Something is about to change: refresh at full speed for a moment instead of the idle pace.

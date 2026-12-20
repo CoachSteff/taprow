@@ -1,34 +1,51 @@
 import AppKit
 
-/// The live picture. Clicks and drags on it become touches in the Touch Bar.
+/// The live picture. macOS lets only fully trusted apps pass touches on to the Touch Bar, so
+/// icebar carries out the Control Strip buttons itself; the rest of the bar is view-only.
 final class BarView: NSView {
     private let engine: TouchBarEngine
+    private var image: CGImage?
 
     init(engine: TouchBarEngine) {
         self.engine = engine
         super.init(frame: CGRect(origin: .zero, size: engine.size))
-        wantsLayer = true
-        layer?.backgroundColor = NSColor.black.cgColor
-        layer?.contentsGravity = .resizeAspect
         engine.onFrame = { [weak self] image in
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            self?.layer?.contents = image
-            CATransaction.commit()
+            self?.image = image
+            self?.needsDisplay = true
         }
     }
     required init?(coder: NSCoder) { fatalError() }
 
+    override func draw(_ dirtyRect: NSRect) {
+        if let image { NSGraphicsContext.current?.cgContext.draw(image, in: bounds) }
+    }
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var mouseDownCanMoveWindow: Bool { false }
-    override func mouseDown(with event: NSEvent) { forward(event) }
-    override func mouseDragged(with event: NSEvent) { forward(event) }
-    override func mouseUp(with event: NSEvent) { forward(event) }
+    override func mouseDown(with event: NSEvent) { tap(x: convert(event.locationInWindow, from: nil).x * engine.size.width / bounds.width) }
 
-    private func forward(_ event: NSEvent) {
-        let p = convert(event.locationInWindow, from: nil)
-        engine.send(event.type, at: CGPoint(x: p.x * engine.size.width / bounds.width,
-                                            y: p.y * engine.size.height / bounds.height))
+    func tap(x: CGFloat) {
+        switch Control.at(x: x, barWidth: engine.size.width) {
+        case .brightness:
+            if let now = Brightness.value { slide(now, "sun.min.fill", "sun.max.fill") { Brightness.value = $0 } }
+        case .volume:
+            if let now = Sound.volume { slide(now, "speaker.fill", "speaker.wave.3.fill") { Sound.volume = $0 } }
+        case .mute:
+            if let muted = Sound.muted { Sound.muted = !muted }
+        case .siri:
+            NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: "/System/Applications/Siri.app"), configuration: .init())
+        case nil:
+            return
+        }
+        engine.poke()
+    }
+
+    private func slide(_ value: Float, _ low: String, _ high: String, change: @escaping (Float) -> Void) {
+        subviews.forEach { $0.removeFromSuperview() }
+        let overlay = SliderOverlay(value: value, low: low, high: high, change: change)
+        overlay.frame = CGRect(x: bounds.width / 2, y: 0, width: bounds.width / 2, height: bounds.height)
+        overlay.autoresizingMask = [.width, .minXMargin]
+        addSubview(overlay)
     }
 }
 
@@ -82,9 +99,7 @@ final class BarPanel: NSPanel {
 
     override var canBecomeKey: Bool { false }
 
-    var barImage: CGImage? {
-        (contentView?.subviews.first as? BarView)?.layer?.contents.map { $0 as! CGImage }
-    }
+    var bar: BarView? { contentView?.subviews.first as? BarView }
 
     /// Centres the bar just above the Dock, shrinking it on screens narrower than the bar.
     func fit() {

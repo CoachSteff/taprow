@@ -6,4 +6,4 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 
 ### Added
 
-- The Touch Bar built into macOS, shown in a floating strip above the Dock that passes clicks on (B-001)
+- The Touch Bar built into macOS, shown in a floating strip above the Dock, with working brightness, volume, mute and Siri buttons (B-001)

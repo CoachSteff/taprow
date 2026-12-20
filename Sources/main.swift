@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSApp.terminate(nil)
             return
         }
-        log.notice("launched, screen recording allowed: \(self.allowed), clicks allowed: \(CGPreflightPostEventAccess())")
+        log.notice("launched, screen recording allowed: \(self.allowed)")
         panel = BarPanel(engine: engine, needsPermission: !allowed, target: self, allow: #selector(allow))
         show()
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -56,7 +56,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("Show Touch Bar", #selector(toggle), on: panel?.isVisible == true)
         add("Move Back Above the Dock", #selector(recenter))
         if !allowed { add("Allow Screen Recording…", #selector(allow)) }
-        else if !CGPreflightPostEventAccess() { add("Allow Clicks on the Bar…", #selector(allowClicks)) }
         menu.addItem(.separator())
         add("Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
@@ -67,8 +66,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel?.orderFrontRegardless()
         guard allowed else { return }
         engine?.start()
-        // Second permission, for passing clicks on. macOS lists it under Accessibility.
-        if !CGPreflightPostEventAccess() { CGRequestPostEventAccess() }
     }
 
     @objc private func toggle() {
@@ -87,10 +84,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !CGRequestScreenCaptureAccess() { openPrivacySettings("Privacy_ScreenCapture") }
     }
 
-    @objc private func allowClicks() {
-        if !CGRequestPostEventAccess() { openPrivacySettings("Privacy_Accessibility") }
-    }
-
     private func openPrivacySettings(_ pane: String) {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
     }
@@ -102,24 +95,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } catch { NSAlert(error: error).runModal() }
     }
 
-    /// Saves what the bar shows to a PNG and quits: the live Touch Bar, or the permission notice without it.
+    /// Saves the strip to a PNG, logs the idle processor use and quits. Optional "--tap x" first
+    /// taps the bar at x (0 to 1085). "--selftest" checks sound and brightness, leaving them as they were.
     private func snapshot(to path: String) {
-        func save(_ rep: NSBitmapImageRep?) {
-            try? rep?.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
-        }
-        guard allowed else {
-            if let view = panel?.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
-                view.layoutSubtreeIfNeeded()
-                view.cacheDisplay(in: view.bounds, to: rep)
-                save(rep)
-            }
-            NSApp.terminate(nil)
-            return
-        }
-        // Optional "--tap x": touch the bar at x (0 to 1085) first, to check that clicks arrive.
-        let tap = CommandLine.arguments.firstIndex(of: "--tap").flatMap { i in
-            CommandLine.arguments.count > i + 1 ? Double(CommandLine.arguments[i + 1]) : nil
-        }
+        let args = CommandLine.arguments
         func after(_ seconds: Double, _ work: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work) }
         func cpu() -> Double {
             [RUSAGE_SELF, RUSAGE_CHILDREN].reduce(0) { sum, who in
@@ -128,14 +107,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return sum + Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6
             }
         }
-        if let tap {
-            after(1) { [engine] in
-                engine?.send(.leftMouseDown, at: CGPoint(x: tap, y: 15))
-                after(0.08) { engine?.send(.leftMouseUp, at: CGPoint(x: tap, y: 15)) }
-            }
+        if args.contains("--selftest") {
+            if let was = Sound.muted { panel?.bar?.tap(x: 977); let now = Sound.muted; Sound.muted = was
+                log.notice("mute: \(was) -> \(now.map(String.init) ?? "none", privacy: .public) -> \(Sound.muted.map(String.init) ?? "none", privacy: .public)") }
+            if let was = Sound.volume { Sound.volume = max(0, was - 0.1); let now = Sound.volume ?? -1; Sound.volume = was
+                log.notice("volume: \(was) -> \(now) -> \(Sound.volume ?? -1)") }
+            if let was = Brightness.value { Brightness.value = max(0.1, was - 0.1); let now = Brightness.value ?? -1; Brightness.value = was
+                log.notice("brightness: \(was) -> \(now) -> \(Brightness.value ?? -1)") }
         }
-        after(3) { [self] in
-            if let image = panel?.barImage { save(NSBitmapImageRep(cgImage: image)) } else { log.error("snapshot: no picture") }
+        if let i = args.firstIndex(of: "--tap"), args.count > i + 1, let x = Double(args[i + 1]) {
+            after(1) { [self] in panel?.bar?.tap(x: x) }
+        }
+        after(2.5) { [self] in
+            if let view = panel?.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                view.layoutSubtreeIfNeeded()
+                view.cacheDisplay(in: view.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            }
             let before = cpu(), count = engine?.captures ?? 0
             after(5) { [self] in
                 log.notice("idle for 5 s: \((self.engine?.captures ?? 0) - count) captures, \(Int((cpu() - before) / 5 * 100))% of one core")

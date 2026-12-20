@@ -2,7 +2,9 @@
 
 The MacBook Touch Bar (2016 to 2022), back on screen, on any Apple silicon Mac.
 
-macOS still contains Apple's own Touch Bar engine. icebar switches it on and shows it in a slim black strip above the Dock. It is the original, not a copy, so apps that support the Touch Bar supply their own buttons. Click or drag on the strip where you used to tap.
+macOS still contains Apple's own Touch Bar engine. icebar switches it on and shows it in a slim black strip above the Dock. It is the original, not a copy, so apps that support the Touch Bar supply their own buttons.
+
+You can click brightness, volume, mute and Siri. The other buttons are view-only, see below.
 
 ## Build and install
 
@@ -12,12 +14,11 @@ macOS still contains Apple's own Touch Bar engine. icebar switches it on and sho
 
 This builds the app, puts it in `~/Applications` and opens it. It lives in the menu bar. You need Xcode.
 
-## Permissions
+## Permission
 
-- **Screen Recording**, to take the picture of the bar. icebar only captures the Touch Bar, never your screen.
-- **Accessibility**, to pass your clicks on to the bar.
+**Screen Recording**, to take the picture of the bar. icebar only captures the Touch Bar, never your screen. That is the only permission it needs.
 
-macOS may ask you to quit and reopen icebar after you allow the first one.
+Do **not** add icebar to System & App Protection Override (the former Accessibility list). macOS would require that full access before letting an app press the other buttons on the Touch Bar, and that is far too much for this.
 
 ## Good to know
 
