@@ -124,6 +124,9 @@ struct SetupView: View {
             if model.touchAllowed {
                 Label("Every button already works", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                 main("Continue") { model.step = .done }
+            } else if !TouchHelper.possible {
+                Text("This build has no developer certificate, so it only offers the essentials.").font(.callout).multilineTextAlignment(.center)
+                main("Use the Essentials") { model.step = .done }
             } else {
                 main("Use the Essentials") { model.step = .done }
                 link("Make every button work…") { model.step = .helper }
@@ -152,11 +155,11 @@ struct SetupView: View {
                     .help("Drag this into the list in System Settings")
                     .accessibilityLabel("Taprow Touch, draggable")
                 Text("Taprow Touch").font(.headline)
-                Text("Drag this icon").font(.callout).foregroundStyle(.secondary)
+                Text("This is the name to look for").font(.callout).foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 14) {
                 row(1, "Open the list", "System & App Protection Override, in System Settings.")
-                row(2, "Add Taprow Touch", "Drag the icon into the list. Or click + there and look under Recently Requested.")
+                row(2, "Add Taprow Touch", "Click + at the list and choose Taprow Touch under Recently Requested. Or drag the icon above into the list.")
                 row(3, "Check the name on the red screen", "macOS warns that the app can reach everything. That is true. It must say “Taprow Touch”. If it names anything else, click Cancel.")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -191,7 +194,7 @@ struct SetupView: View {
                    model.tapped ? "Taprow lives in your menu bar. Hide your Dock and the bar moves to the very bottom."
                    : "Click the volume button on the bar at the bottom of your screen.")
             status(model.tapped, model.tapped ? "Your click arrived" : "Waiting for your click",
-                   model.touchAllowed ? "Every button works." : "Brightness, volume, mute and Siri work. For the rest, choose Set Up Taprow… in the menu bar.")
+                   model.touchAllowed ? "Every button works." : (TouchHelper.possible ? "Brightness, volume, mute and Siri work. For the rest, choose Set Up Taprow… in the menu bar." : "Brightness, volume, mute and Siri work."))
             Toggle("Open Taprow when I log in", isOn: $login)
                 .onChange(of: login) { _, on in
                     do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }

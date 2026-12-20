@@ -1,17 +1,21 @@
 # Changelog
 
-All notable changes, in the format of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+All notable changes, in the format of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-20
+
 ### Added
 
-- The Touch Bar built into macOS, shown in a strip across the bottom of the screen, with working brightness, volume, mute and Siri buttons (B-001)
-- Every button on the bar can work, through the separate helper "Taprow Touch", the only part that gets full access (B-002)
-- The bar fills the width of the screen and moves to the very bottom when the Dock is hidden or on the side (B-008)
-- Clicks land on the right button when an app adds its own to the Control Strip (B-007)
-- Buttons that cannot work say why, and brightness also looks for external Apple displays (B-007)
-- A download signed with a Developer ID and notarized by Apple (B-004)
+- The Touch Bar built into macOS, shown on screen, with working brightness, volume, mute and Siri buttons (B-001)
+- Every button on the bar can work, through the separate helper Taprow Touch, the only part that gets full access (B-002)
 - A setup window that guides new users through the permissions and starts with the limited version (B-003)
-- Icons for the app and the helper (B-003)
-- The app is called Taprow (B-006)
+- A download signed with a Developer ID and notarized by Apple (B-004)
+- Public source under the MIT licence; builds without a developer certificate show the bar with the essentials (B-005)
+- The app is called Taprow and has its own icons (B-006)
+- Clicks land on the right button when another app adds its own to the Control Strip, and buttons that cannot work say why (B-007)
+- The bar fills the width of the screen and sits right above the Dock, or at the very bottom when the Dock is hidden or on the side (B-008)
+
+[Unreleased]: https://github.com/CoachSteff/taprow/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/CoachSteff/taprow/releases/tag/v0.1.0

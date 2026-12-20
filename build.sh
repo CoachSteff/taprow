@@ -1,6 +1,7 @@
 #!/bin/bash
 # Builds Taprow.app into ./build. Pass "install" to also copy it to ~/Applications and launch it.
 # SIGN_WITH names the kind of certificate; when set, the build stops if there is no good one (see release.sh).
+# SIGN_WITH=- builds without a certificate, as happens by itself when there is none.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -77,11 +78,11 @@ for hash in $(security find-identity -v -p codesigning | awk -v kind="\"$KIND:" 
   if security verify-cert -c "$CERT" -p codeSign -R ocsp -R require >/dev/null 2>&1; then IDENTITY="$hash"; break; fi
 done
 STAMP="--timestamp=none"
-if [[ -n "${SIGN_WITH:-}" ]]; then
+if [[ -n "${SIGN_WITH:-}" && "$SIGN_WITH" != "-" ]]; then
   [[ "$IDENTITY" != "-" ]] || { echo "No \"$KIND\" certificate that Apple confirms is good."; exit 1; }
   STAMP="--timestamp" # Apple only notarizes signatures with a time from its own server
 elif [[ "$IDENTITY" == "-" ]]; then
-  echo "No certificate confirmed by Apple, signing ad hoc: permissions must be granted again after each build"
+  echo "No certificate confirmed by Apple, signing ad hoc: only the essentials will work, and permissions must be granted again after each build"
 fi
 # The hardened runtime keeps other software from loading code into either program.
 codesign --force --options runtime "$STAMP" --sign "$IDENTITY" "$TOUCH"

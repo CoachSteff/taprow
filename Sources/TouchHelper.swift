@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 /// Starts and talks to the helper in Contents/Helpers. See Helper/main.swift for the messages.
 final class TouchHelper {
@@ -9,6 +10,15 @@ final class TouchHelper {
     private var pending = ""
 
     var running: Bool { toHelper != nil }
+
+    /// Without a developer certificate the helper cannot check who starts it, and refuses every touch.
+    static let possible: Bool = {
+        var me: SecCode?, meStatic: SecStaticCode?, info: CFDictionary?
+        guard SecCodeCopySelf([], &me) == errSecSuccess, let me,
+              SecCodeCopyStaticCode(me, [], &meStatic) == errSecSuccess, let meStatic,
+              SecCodeCopySigningInformation(meStatic, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess else { return false }
+        return (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] != nil
+    }()
 
     /// Starts the helper and returns its process and our ends of the two pipes.
     private func launch(_ extra: [String] = []) -> (pid: pid_t, input: Int32, output: Int32)? {

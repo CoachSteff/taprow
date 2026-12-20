@@ -72,7 +72,8 @@ final class BarView: NSView {
         case .siri:
             NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: "/System/Applications/Siri.app"), configuration: .init())
         case nil:
-            say("This button needs Taprow Touch.", button: "Set Up…") { [engine] in engine.onSetup?() }
+            if TouchHelper.possible { say("This button needs Taprow Touch.", button: "Set Up…") { [engine] in engine.onSetup?() } }
+            else { say("This button only works in a build signed with a developer certificate.") }
             return
         }
         engine.onClick?()

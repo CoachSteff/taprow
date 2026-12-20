@@ -6,6 +6,9 @@
 //   in:   "down x y", "drag x y", "up x y" in bar points, and "ask" to request the permission
 //   out:  "allowed 0" or "allowed 1"
 // It ends when the pipe closes, so it never outlives Taprow.
+//
+// Built without a developer certificate it cannot tell who started it. Then it only runs the bar and
+// never passes on a touch, whatever access it was given.
 import AppKit
 import Security
 
@@ -16,14 +19,18 @@ func refuse(_ why: String) -> Never {
     exit(1)
 }
 
-/// Only a genuine Taprow, signed by the same developer as this helper, may send touches.
-func checkParent() {
+/// The developer who signed this helper; nil for a build without a certificate.
+func ownTeam() -> String? {
     var me: SecCode?, meStatic: SecStaticCode?, info: CFDictionary?
     guard SecCodeCopySelf([], &me) == errSecSuccess, let me,
           SecCodeCopyStaticCode(me, [], &meStatic) == errSecSuccess, let meStatic,
-          SecCodeCopySigningInformation(meStatic, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
-          let team = (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String
-    else { refuse("not signed with a developer certificate") }
+          SecCodeCopySigningInformation(meStatic, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess
+    else { refuse("cannot read its own signature") }
+    return (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String
+}
+
+/// Only a genuine Taprow, signed by the same developer as this helper, may send touches.
+func checkParent(_ team: String) {
     var parent: SecCode?, requirement: SecRequirement?
     let rule = "identifier \"io.github.coachsteff.taprow\" and anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""
     guard SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: getppid()] as CFDictionary, [], &parent) == errSecSuccess, let parent,
@@ -31,12 +38,14 @@ func checkParent() {
           SecCodeCheckValidity(parent, [], requirement) == errSecSuccess
     else { refuse("not started by Taprow") }
 }
-checkParent()
+let team = ownTeam()
+if let team { checkParent(team) }
+let allowed = team != nil && CGPreflightPostEventAccess()
 
 // "check": say whether the access is there and stop. macOS gives a running program the same answer
 // for as long as it lives, so Taprow asks a fresh copy.
 if CommandLine.arguments.dropFirst().first == "check" {
-    print("allowed \(CGPreflightPostEventAccess() ? 1 : 0)")
+    print("allowed \(allowed ? 1 : 0)")
     exit(0)
 }
 
@@ -57,11 +66,10 @@ guard let create = find("DFRTouchBarSimulatorCreate", CreateSimulator.self),
       let simulator = create(2, nil)?.takeRetainedValue()
 else { refuse("no simulated Touch Bar") }
 
-let allowed = CGPreflightPostEventAccess()
 print("allowed \(allowed ? 1 : 0)")
 
 func handle(_ line: Substring) {
-    if line == "ask" { if !allowed { CGRequestPostEventAccess() }; return }
+    if line == "ask" { if team != nil, !allowed { CGRequestPostEventAccess() }; return }
     let parts = line.split(separator: " ")
     let kinds: [Substring: NSEvent.EventType] = ["down": .leftMouseDown, "drag": .leftMouseDragged, "up": .leftMouseUp]
     guard allowed, parts.count == 3, let kind = kinds[parts[0]], let x = Double(parts[1]), let y = Double(parts[2]),

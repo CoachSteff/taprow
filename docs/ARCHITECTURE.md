@@ -6,7 +6,7 @@
 | `Sources/TouchHelper.swift` | Starts the helper and talks to it over a private pipe |
 | `Sources/TouchBarEngine.swift` | Captures the picture, sends touches to the helper |
 | `Sources/Controls.swift` | Brightness, volume, mute and Siri, done by Taprow itself, and the slider |
-| `Sources/BarPanel.swift` | The floating strip and the view that shows the picture and handles clicks |
+| `Sources/BarPanel.swift` | The strip on screen and the view that shows the picture and handles clicks |
 | `Sources/BarLayout.swift` | Place of the strip, and how the picture is spread over its width |
 | `Sources/SetupWindow.swift` | The setup window and its four steps |
 | `Sources/main.swift` | Menu bar item, setup, permissions, login item, clean shutdown, checks |
@@ -19,7 +19,8 @@
 - **No live stream for third parties.** `TouchBarServer` checks the caller for Apple's private right `com.apple.private.touchbar.display.stream` and silently drops the request without it. The stream then starts without an error and never delivers a frame, with or without Screen Recording.
 - Apple's own `screencapture -b` (documented in its man page) captures the simulated bar, in about 21 ms, and works under Taprow's Screen Recording permission. That is the picture Taprow shows.
 - **No touches without full trust.** `DFRTouchBarSimulatorPostEventWithMouseActivity` works only with `kTCCServicePostEvent`, which belongs to Accessibility. macOS 27.3 calls that "System & App Protection Override" and it opens all data on the Mac. The new per-app variants (`…PerTarget`) need a target app; `TouchBarServer` passes none, so they don't apply (read from its code, not tried).
-- Until the helper has that access, Taprow carries out the four default Control Strip buttons itself: CoreAudio for sound, `DisplayServices` for the built-in display, and opening Siri. It finds them by position, 72 points each from the right edge, following the user's own order in `com.apple.controlstrip`.
+- Until the helper has that access, Taprow carries out the four default Control Strip buttons itself: CoreAudio for sound, `DisplayServices` for the display, and opening Siri. It finds them by position from the right edge: four buttons of 72 points, or five of 57.6 when an app has added its own, which only the picture shows. It follows the user's own order in `com.apple.controlstrip`.
+- A slider or the full strip can cover the middle of the bar. So Taprow spreads the picture over the screen width only when it sees the collapsed Control Strip.
 - The bar measures 1085 × 30 points, 2170 × 60 pixels.
 
 ## Setup
@@ -55,16 +56,16 @@ build/Taprow.app/Contents/MacOS/Taprow --render-setup /tmp/setup
 
 ## The helper
 
-Full access goes to the smallest possible program (Steff, 20 December 2026: a complete bar, with the access in a helper).
+Full access goes to the smallest possible program.
 
 - It has its own identity, `io.github.coachsteff.taprow.touch`. Taprow starts it with `responsibility_spawnattrs_setdisclaim`, a private call; without that, macOS would count it as Taprow and Taprow itself would need the access.
-- It checks that its parent is Taprow, signed by the same developer. An ad hoc build therefore has no helper and no Touch Bar.
+- It checks that its parent is Taprow, signed by the same developer. A build without a developer certificate can't check that, so there the helper only runs the bar: it refuses every touch, whatever access it has.
 - It accepts only touch positions and a request for the permission, and limits positions to the bar.
 - Both programs use the hardened runtime, so other software can't load code into them.
 - What remains: whoever can sign as this developer, or finds a flaw in the helper, gets that access too. Keep the helper small.
 
 ## Signing
 
-macOS treats an app signed with a revoked certificate as malware. `build.sh` therefore asks Apple about each certificate and falls back to ad hoc signing, which is enough to compile but not to run the bar.
+macOS treats an app signed with a revoked certificate as malware. `build.sh` therefore asks Apple about each certificate and falls back to ad hoc signing. That build shows the bar with the essentials only, and needs its permission again after each build. `SIGN_WITH=- ./build.sh` makes one on purpose.
 
 `./release.sh` makes the download: Developer ID signature, notarized and stapled by Apple, zipped, and checked as it comes out of the zip. It publishes nothing. What it needs once is at the top of the script.
