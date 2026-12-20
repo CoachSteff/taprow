@@ -1,7 +1,7 @@
 ---
 title: Backlog — Taprow
 project: taprow
-next_id: 15
+next_id: 16
 last_groomed: 2026-12-20
 ---
 
@@ -37,6 +37,16 @@ last_groomed: 2026-12-20
   1. Taprow ran on macOS 15 and 26, or the README names the oldest version that works.
 
 ## Blocked
+### B-015 Put the bar at the screen edge when the Dock is always shown  `P2`
+- Added: 2026-12-20 · source: Steff (screenshot: bar sits above a visible Dock)
+- Done when:
+  1. With "Automatically hide and show the Dock" off, the user can get the bar to the bottom edge in one click from the Taprow menu, without opening System Settings.
+  2. Turning the option off restores the Dock setting the user had before.
+  3. `./test.sh` passes, including a case for the placement rule in `BarLayout.strip`.
+- Cause: `BarLayout.strip` (Sources/BarLayout.swift:10) starts the bar at `visibleFrame.minY`, the top of a visible Dock, by design (B-008). macOS pins the Dock to the screen edge and gives apps no way to reserve space below it, so the bar cannot go underneath a visible Dock.
+- Proposal: a menu item "Hide the Dock while Taprow shows" that turns on Dock auto-hide through System Events (`set autohide of dock preferences to true`, one Automation prompt) and puts it back on quit or untick. A hidden Dock already slides over the bar (window level just below the Dock).
+- Waiting on: Steff, is changing the Dock setting for her acceptable, or should the bar stay above a visible Dock and only the README explain it?
+
 
 ## Done
 ### B-012 Make Essentials controls usable without a mouse  `P2`
