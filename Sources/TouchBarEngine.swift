@@ -6,7 +6,7 @@ let log = Logger(subsystem: "io.github.coachsteff.taprow", category: "engine")
 /// Shows the Touch Bar that still ships inside macOS. The helper runs it as a simulated one, through
 /// private API looked up by name, so a macOS version without it gives `init? == nil` instead of a
 /// crash. The picture comes from Apple's `screencapture -b`; docs/ARCHITECTURE.md says why.
-final class TouchBarEngine {
+class TouchBarEngine {
     private typealias ScreenSize = @convention(c) () -> CGSize
 
     /// Each capture costs about 40 ms of processor time, so the pace follows what you are doing.
@@ -27,7 +27,14 @@ final class TouchBarEngine {
 
     let size: CGSize
     private(set) var captures = 0
+    private(set) var health = CaptureHealth()
+    /// The simulated bar appears a moment after the helper starts; until then screencapture finds none.
+    var warmingUpUntil = Date.distantPast
+    /// Takes one picture into the file. The tests swap it for one that fails on purpose.
+    var runCapture: (URL) -> CaptureRun = { Capture.run("/usr/sbin/screencapture", ["-b", "-x", $0.path], timeLimit: 3) }
     var onFrame: ((CGImage) -> Void)?
+    /// true when the picture stopped updating, false when it came back.
+    var onStale: ((Bool) -> Void)?
     var onClick: (() -> Void)?
     var onSetup: (() -> Void)?
 
@@ -42,10 +49,14 @@ final class TouchBarEngine {
         self.size = size
     }
 
+    /// Without the simulated Touch Bar, for the tests.
+    init(size: CGSize) { self.size = size }
+
     func start() {
         guard !helper.running else { return }
         helper.start()
         guard helper.running else { return }
+        warmingUpUntil = Date().addingTimeInterval(2)
         poke()
         capture()
     }
@@ -55,6 +66,12 @@ final class TouchBarEngine {
         next = nil
         helper.stop()
         try? FileManager.default.removeItem(at: file)
+    }
+
+    /// Captures right away, when the bar says the picture stopped updating.
+    func retry() {
+        poke()
+        capture()
     }
 
     /// "--essentials" ignores the helper's access, to check what people without it get.
@@ -92,12 +109,12 @@ final class TouchBarEngine {
         capturing = true
         captures += 1
         queue.async { [weak self] in
-            let image = self?.grab()
+            guard let result = self?.grab() else { return }
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.capturing = false
                 guard self.helper.running else { return }
-                if let image { self.onFrame?(image) }
+                self.handle(result)
                 let item = DispatchWorkItem { [weak self] in self?.capture() }
                 self.next = item
                 DispatchQueue.main.asyncAfter(deadline: .now() + self.interval, execute: item)
@@ -105,15 +122,29 @@ final class TouchBarEngine {
         }
     }
 
-    /// Returns nil when the picture is the same as last time.
-    private func grab() -> CGImage? {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-        p.arguments = ["-b", "-x", file.path]
-        do { try p.run() } catch { log.error("screencapture: \(error.localizedDescription)"); return nil }
-        p.waitUntilExit()
-        guard let data = try? Data(contentsOf: file), data != lastData else { return nil }
-        lastData = data
-        return NSBitmapImageRep(data: data)?.cgImage
+    func handle(_ result: CaptureResult) {
+        if case .failed = result, Date() < warmingUpUntil { return }
+        let wasStale = health.stale
+        health.record(result)
+        switch result {
+        case .frame(let image): onFrame?(image)
+        case .unchanged: break
+        case .failed(let reason):
+            if health.failures <= CaptureHealth.limit { log.error("capture failed: \(reason, privacy: .public)") }
+        }
+        if health.stale != wasStale {
+            log.notice("picture \(self.health.stale ? "stopped updating" : "updates again", privacy: .public)")
+            onStale?(health.stale)
+        }
+    }
+
+    /// The old file is removed first, so a capture that leaves nothing is not mistaken for the last picture.
+    func grab() -> CaptureResult {
+        try? FileManager.default.removeItem(at: file)
+        let run = runCapture(file)
+        let data = try? Data(contentsOf: file)
+        let result = CaptureResult(run, data: data, last: lastData)
+        if case .frame = result { lastData = data }
+        return result
     }
 }

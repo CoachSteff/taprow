@@ -7,6 +7,8 @@ final class BarView: NSView {
     private var image: CGImage?
     private var split: CGFloat?
     private var shift: CGFloat? // of the click going on, so a drag stays in one part of the bar
+    /// While the picture is not updating, a click could land on a button that is no longer there.
+    private(set) var stale = false
 
     init(engine: TouchBarEngine) {
         self.engine = engine
@@ -16,6 +18,17 @@ final class BarView: NSView {
             self?.split = BarLayout.split(image)
             self?.needsDisplay = true
         }
+        engine.onStale = { [weak self] stale in self?.show(stale: stale) }
+    }
+
+    private func show(stale: Bool) {
+        self.stale = stale
+        subviews.forEach { $0.removeFromSuperview() }
+        guard stale else { return }
+        let overlay = StaleOverlay { [engine] in engine.retry() }
+        overlay.frame = bounds
+        overlay.autoresizingMask = [.width, .height]
+        addSubview(overlay)
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -37,6 +50,7 @@ final class BarView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var mouseDownCanMoveWindow: Bool { false }
     override func mouseDown(with event: NSEvent) {
+        guard !stale else { shift = nil; return }
         let scale = BarLayout.scale(bounds.width)
         shift = BarLayout.shift(x: convert(event.locationInWindow, from: nil).x / scale, width: bounds.width / scale, split: split)
         guard let point = point(event) else { return }
@@ -53,6 +67,7 @@ final class BarView: NSView {
 
     /// A short tap, for the checks in --snapshot.
     func tap(x: CGFloat) {
+        guard !stale else { return }
         guard engine.touchAllowed else { return carryOut(x: x) }
         engine.touch("down", at: CGPoint(x: x, y: 15))
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [engine] in engine.touch("up", at: CGPoint(x: x, y: 15)) }
@@ -96,6 +111,42 @@ final class BarView: NSView {
         overlay.autoresizingMask = [.minXMargin]
         addSubview(overlay)
     }
+}
+
+/// Says plainly that the picture stopped updating, instead of showing an old one that looks clickable.
+/// Only Retry reacts; the rest of the strip ignores clicks.
+final class StaleOverlay: NSView {
+    private let retry: () -> Void
+    let button: NSButton
+
+    init(retry: @escaping () -> Void) {
+        self.retry = retry
+        button = FirstClickButton(title: "Retry", target: nil, action: nil)
+        super.init(frame: .zero)
+        appearance = NSAppearance(named: .darkAqua)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.black.cgColor
+        let label = NSTextField(labelWithString: "The Touch Bar picture stopped updating.")
+        label.textColor = .white
+        button.bezelStyle = .rounded
+        button.target = self
+        button.action = #selector(pressed)
+        let row = NSStackView(views: [label, button])
+        row.spacing = 14
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+        NSLayoutConstraint.activate([row.centerXAnchor.constraint(equalTo: centerXAnchor), row.centerYAnchor.constraint(equalTo: centerYAnchor)])
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func mouseDown(with event: NSEvent) {}
+    @objc private func pressed() { retry() }
+}
+
+private final class FirstClickButton: NSButton {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 /// Stays above every app and never takes the keyboard focus, so the bar keeps showing the

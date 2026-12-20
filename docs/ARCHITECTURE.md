@@ -35,6 +35,8 @@
 
 Each capture costs about 40 ms of processor time. Taprow captures once a second when idle, five times a second while you type, and continuously for 1.5 seconds after a click or an app switch.
 
+A capture that fails (screencapture ends with an error, leaves no file or no picture, or runs past its 3-second limit and is stopped) is logged as `capture failed`. Three in a row and the bar says the picture stopped updating, with a Retry button, and ignores clicks; the next good capture brings it back. For the first 2 seconds after start the simulated bar may not exist yet, so failures then do not count.
+
 ## Checks
 
 `./test.sh` compiles the code in `Sources/` (without its `main.swift`) together with `Tests/` and runs every test. It needs no permission and leaves the running app alone. A new test file adds its function to the list in `Tests/main.swift`.
