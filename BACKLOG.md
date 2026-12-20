@@ -1,7 +1,7 @@
 ---
 title: Backlog — Taprow
 project: taprow
-next_id: 19
+next_id: 20
 last_groomed: 2026-12-20
 ---
 
@@ -73,6 +73,11 @@ last_groomed: 2026-12-20
 - Added: 2026-12-20 · source: session, README
 - Done when:
   1. Taprow ran on macOS 15 and 26, or the README names the oldest version that works.
+
+### B-019 Find out whether an app's Touch Bar buttons can be dragged onto Taprow's bar through Taprow Touch  `P3`
+- Added: 2026-12-20 · source: B-018 investigation (route 2)
+- Done when: (not yet defined; an experiment that forwards a palette drag as simulator mouse events through Taprow Touch, with full access, says whether a dropped item reaches the simulated bar)
+- Checked: 2026-12-20, a drag onto the strip does not work because Safari's palette covers it.
 
 ## Blocked
 ## Done
