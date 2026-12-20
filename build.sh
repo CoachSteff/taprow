@@ -1,0 +1,52 @@
+#!/bin/bash
+# Builds icebar.app into ./build. Pass "install" to also copy it to ~/Applications and launch it.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+VERSION="$(cat VERSION)"
+APP="build/icebar.app"
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS"
+
+swiftc -O -swift-version 5 -target arm64-apple-macos15 -o "$APP/Contents/MacOS/icebar" Sources/*.swift
+
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>icebar</string>
+  <key>CFBundleIdentifier</key><string>io.github.coachsteff.icebar</string>
+  <key>CFBundleExecutable</key><string>icebar</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$VERSION</string>
+  <key>LSMinimumSystemVersion</key><string>15.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+
+# A real identity keeps the privacy permissions across rebuilds; ad hoc signing loses them.
+# Only use a certificate Apple confirms is good: macOS treats an app signed with a revoked one as malware.
+IDENTITY="-"
+CERT="$(mktemp)"
+trap 'rm -f "$CERT"' EXIT
+for hash in $(security find-identity -v -p codesigning | awk '/Apple Development/{print $2}'); do
+  security find-certificate -a -Z -p -c "Apple Development" | awk -v h="$hash" '/^SHA-1 hash:/{on=($3==h)} on && /BEGIN CERT/{p=1} p{print} /END CERT/{p=0}' > "$CERT"
+  if security verify-cert -c "$CERT" -p codeSign -R ocsp -R require >/dev/null 2>&1; then IDENTITY="$hash"; break; fi
+done
+[[ "$IDENTITY" == "-" ]] && echo "No certificate confirmed by Apple, signing ad hoc: permissions must be granted again after each build"
+codesign --force --sign "$IDENTITY" "$APP"
+codesign --verify --strict "$APP"
+echo "Built $APP"
+
+if [[ "${1:-}" == "install" ]]; then
+  mkdir -p ~/Applications
+  if pkill -x icebar; then while pgrep -x icebar >/dev/null; do sleep 0.1; done; fi
+  rm -rf ~/Applications/icebar.app
+  cp -R "$APP" ~/Applications/
+  open ~/Applications/icebar.app
+  echo "Installed to ~/Applications and launched"
+fi

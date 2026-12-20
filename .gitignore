@@ -1,0 +1,9 @@
+build/
+.DS_Store
+.env
+.env.local
+*.secret
+*.credentials
+graft/
+HANDOVER.md
+handover/
