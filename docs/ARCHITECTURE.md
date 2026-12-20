@@ -65,7 +65,7 @@ To see every setup screen, light and dark, without touching a permission (the fo
 build/Taprow.app/Contents/MacOS/Taprow --render-setup /tmp/setup
 ```
 
-To see every Settings pane, light and dark (the folder must exist; the selected sidebar row and the switches lose their accent colour in this render, a limit of drawing a view off screen, not of the window):
+To see every Settings pane, light and dark, title bar included (the folder must exist). The window draws its own sidebar, switches, buttons and colours in SwiftUI rather than through AppKit, so `ImageRenderer` can draw it off screen exactly as it shows, without Screen Recording. Keep it that way: a system `List`, `Toggle` switch, `Picker` or `ScrollView` in the panes would come out blank or grey in the render.
 
 ```bash
 build/Taprow.app/Contents/MacOS/Taprow --render-settings /tmp/settings

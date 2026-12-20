@@ -326,16 +326,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
                 model.touchAllowed = touch
                 model.dockOffered = true
                 model.dockHidden = pane == .dock
-                let window = SettingsWindow(model: model)
-                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-                NSApp.activate()
-                window.makeKeyAndOrderFront(nil)
-                RunLoop.main.run(until: Date().addingTimeInterval(0.6))
-                guard let view = window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
-                view.cacheDisplay(in: view.bounds, to: rep)
+                guard let image = MainActor.assumeIsolated({ SettingsWindow.render(model, dark: dark) }) else { continue }
                 let name = pane == .touchBar ? (touch ? "touch-bar-access" : "touch-bar-no-access") : pane.rawValue
-                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/\(name)-\(dark ? "dark" : "light").png"))
-                window.orderOut(nil)
+                try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?
+                    .write(to: URL(fileURLWithPath: "\(folder)/\(name)-\(dark ? "dark" : "light").png"))
             }
         }
         UserDefaults.standard.set(saved, forKey: "settingsPane")
