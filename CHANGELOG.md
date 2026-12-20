@@ -4,6 +4,10 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Added
+
+- A menu item hides the Dock while Taprow shows, so the bar can sit at the bottom edge of the screen; your own Dock setting comes back when you untick it, quit, or after a crash (B-015)
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

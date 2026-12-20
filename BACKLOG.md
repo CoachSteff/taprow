@@ -6,19 +6,6 @@ last_groomed: 2026-12-20
 ---
 
 ## Doing
-### B-015 Put the bar at the screen edge when the Dock is always shown  `P2`
-- Added: 2026-12-20 · source: Steff (screenshot: bar sits above a visible Dock)
-- Done when:
-  1. With "Automatically hide and show the Dock" off and the Dock at the bottom, one click on a Taprow menu item turns auto-hide on (`defaults read com.apple.dock autohide` gives 1) and the bar's bottom edge is the screen's bottom edge; checked live under the lock, no System Settings opened.
-  2. Unticking, quitting, and the next launch after `kill -9` each put back the value the user had (stored before the change); `defaults read com.apple.dock autohide` matches it. When auto-hide was already on, Taprow never writes the setting.
-  3. When the Automation request is refused, the item stays unticked, the bar stays above the Dock and the log says why (read in code).
-  4. `./test.sh` passes with cases for the placement rule in `BarLayout.strip` (hidden Dock gives the screen edge) and for the restore decision (original stored, restore after a crash, nothing written when already on), in a file outside main.swift.
-- Cause: `BarLayout.strip` (Sources/BarLayout.swift:10) starts the bar at `visibleFrame.minY`, the top of a visible Dock, by design (B-008). macOS pins the Dock to the screen edge and gives apps no way to reserve space below it, so the bar cannot go underneath a visible Dock.
-- Proposal: a menu item "Hide the Dock while Taprow shows" that turns on Dock auto-hide through System Events (`set autohide of dock preferences to true`, one Automation prompt) and puts it back on quit or untick. A hidden Dock already slides over the bar (window level just below the Dock).
-- Decided: 2026-12-20, Steff accepts that Taprow changes the Dock setting, opt-in and restored.
-- Started: 2026-12-20
-- Sprint: 261220-airy-sequoia · worker: 261220-silent-stag · attempt: 1
-
 ### B-016 Centre the app's buttons in the space left of the Control Strip  `P2`
 - Added: 2026-12-20 · source: Steff (screenshot: typing suggestions sit left, empty middle)
 - Done when:
@@ -82,6 +69,11 @@ last_groomed: 2026-12-20
 
 ## Blocked
 ## Done
+### B-015 Put the bar at the screen edge when the Dock is always shown  `P2`
+- Added: 2026-12-20 · source: Steff (screenshot: bar sits above a visible Dock)
+- Done: 2026-12-20 · 1: live under the lock, auto-hide 0 to 1 through the menu's own handler (a throwaway launch argument; the status item is not reachable by accessibility on macOS 27.3), bar frame y 1125 + 44 = screen height 1169, no System Settings opened · 2: untick 1 to 0 while running, quit 1 to 0, `kill -9` left 1 and the next launch restored 0 and removed the stored original; already-on writes nothing (test) · 3: refused write leaves the item unticked and the bar above the Dock (test), log line with the AppleScript error read in code · 4: `./test.sh` 8 groups incl. "dock choice", `./build.sh` ok after the merge · commit 03d3efe
+- Notes: the Automation prompt did not show on this Mac (grant likely in place already), so the first-run prompt is unseen. The lead changed the menu so the item ticks only when Taprow hid the Dock and stays away when the user hides it themselves (8d9aad3).
+
 ### B-012 Make Essentials controls usable without a mouse  `P2`
 - Added: 2026-12-20 · source: app review, session 261220-fresh-elk
 - Done: 2026-12-20 · 1: live accessibility script (`Tests/live/`) lists AXButton Brightness, Volume, Mute, Siri with AXPress and presses each, values restored · 2: unavailable state with the reason as help text covered by `./test.sh` "essentials"; on this Mac every control can change, so not seen live · 3: Essentials submenu in the status menu, driven live with arrow keys and Return · 4: frontmost app unchanged after `--tap 905` and after a real click · 5: `./test.sh` 6 groups and `./build.sh` pass after merging all sprint items · commit ecc3ccf
