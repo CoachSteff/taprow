@@ -6,14 +6,15 @@ last_groomed: 2026-12-20
 ---
 
 ## Doing
-### B-007 Say why a button does nothing  `P1`
+### B-007 Make the buttons right on every Mac, and say why one does nothing  `P1`
 - Added: 2026-12-20 · source: Steff, first try on another Mac: only Siri responded
 - Done when:
   1. Without the helper, esc, emoji and the other view-only buttons say what they need and offer the setup.
   2. Brightness, volume and mute say so when the display or sound output can't be changed.
   3. Brightness also works on external Apple displays.
-  4. Steff confirms the cause on that Mac.
-- Progress: 20 Dec 2026, built. Criterion 1 checked in a picture; the messages of 2 and the external display of 3 have not been seen on real hardware.
+  4. Clicks land on the right button when an app has added its own to the Control Strip.
+  5. Steff confirms it on the Mac Studio.
+- Progress: 20 Dec 2026, built. Cause on the Mac Studio: five narrower buttons instead of four, so clicks landed on the wrong one, and a screen whose brightness the Mac cannot set. Criterion 4 passes on the real pictures of both Macs. Criterion 1 checked in a picture; the messages of 2 and the external display of 3 have not been seen on real hardware.
 
 ### B-002 Make every button on the bar work, through a separate touch helper  `P1`
 - Added: 2026-12-20 · source: Steff

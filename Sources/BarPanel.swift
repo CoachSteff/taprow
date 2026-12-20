@@ -41,7 +41,7 @@ final class BarView: NSView {
     }
 
     private func carryOut(x: CGFloat) {
-        switch Control.at(x: x, barWidth: engine.size.width) {
+        switch Control.at(x: x, barWidth: engine.size.width, image: image) {
         case .brightness:
             if let now = Brightness.value { slide(now, "sun.min.fill", "sun.max.fill") { Brightness.value = $0 } }
             else { say("This display doesn’t let your Mac change its brightness.") }

@@ -9,13 +9,35 @@ enum Control: String {
     case mute = "com.apple.system.mute"
     case siri = "com.apple.system.siri"
 
-    /// The collapsed Control Strip: buttons of 72 points, counted from the right edge.
-    static func at(x: CGFloat, barWidth: CGFloat) -> Control? {
+    /// The button at x, counted from the right edge of the collapsed Control Strip.
+    static func at(x: CGFloat, barWidth: CGFloat, image: CGImage?) -> Control? {
         let custom = CFPreferencesCopyAppValue("MiniCustomized" as CFString, "com.apple.controlstrip" as CFString) as? [String]
         let strip = custom ?? [Control.brightness, .volume, .mute, .siri].map(\.rawValue)
-        let fromRight = Int((barWidth - x) / 72)
+        let fromRight = Int((barWidth - x) / buttonWidth(in: image))
         guard x >= 0, x < barWidth, fromRight < strip.count else { return nil }
         return Control(rawValue: strip[strip.count - 1 - fromRight])
+    }
+
+    /// The strip has room for four buttons of 72 points. An app can add its own on the left, and then
+    /// five share that room. Only the picture tells which: look where the thin lines between buttons are.
+    static func buttonWidth(in image: CGImage?) -> CGFloat {
+        let width = 2170, height = 60 // 2 pixels per point
+        var pixels = [UInt8](repeating: 0, count: width * height)
+        guard let image, let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                                                 space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return 72 }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        // Above and below the symbols, how much darker is each expected line than the button beside it?
+        func lines(_ button: CGFloat) -> Int {
+            let dips = (1..<Int((288 / button).rounded())).map { n -> Int in
+                let x = width - Int((CGFloat(n) * button * 2).rounded())
+                return [6, 53].reduce(0) { sum, y in
+                    func at(_ dx: Int) -> Int { Int(context.data!.load(fromByteOffset: y * width + x + dx, as: UInt8.self)) }
+                    return sum + min(at(-12), at(12)) - (-4...4).map(at).min()!
+                }
+            }
+            return dips.min() ?? 0
+        }
+        return lines(57.6) > max(lines(72), 4) ? 57.6 : 72
     }
 }
 
