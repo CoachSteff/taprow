@@ -1,7 +1,7 @@
 ---
 title: Backlog — Taprow
 project: taprow
-next_id: 16
+next_id: 18
 last_groomed: 2026-12-20
 ---
 
@@ -40,6 +40,25 @@ last_groomed: 2026-12-20
 - Proposal: a menu item "Hide the Dock while Taprow shows" that turns on Dock auto-hide through System Events (`set autohide of dock preferences to true`, one Automation prompt) and puts it back on quit or untick. A hidden Dock already slides over the bar (window level just below the Dock).
 - Decided: 2026-12-20, Steff accepts that Taprow changes the Dock setting, opt-in and restored.
 
+
+### B-016 Centre the app's buttons in the space left of the Control Strip  `P2`
+- Added: 2026-12-20 · source: Steff (screenshot: typing suggestions sit left, empty middle)
+- Done when:
+  1. On a screen wider than the bar, the app part of the picture (everything right of esc and left of the split) is drawn centred in the space between esc and the Control Strip; esc stays at the left edge, the Control Strip at the right.
+  2. Clicks on the moved part land on the same button as before (typing suggestions, emoji), checked live in TextEdit.
+  3. When the bar cannot be split (slider or full Control Strip open), it still draws and clicks as today.
+  4. `./test.sh` passes with cases for the new `drawn` and `shift` mapping.
+- Cause: the picture is Apple's own 1085-point bar. `BarLayout.drawn` and `shift` keep the left part where Apple drew it and move only the Control Strip to the right edge, so all extra screen width becomes an empty gap in the middle.
+- Promoted: 2026-12-20 · by: 261220-polished-birch
+
+### B-017 Give Taprow a Settings window in the Dayshade style  `P2`
+- Added: 2026-12-20 · source: Steff, reference: CoachSteff/dayshade `Sources/SettingsView.swift`
+- Done when:
+  1. "Settings…" in the Taprow menu (and ⌘, while it is open) opens one window with a sidebar of panes, each with a coloured rounded icon, and content in cards with the switch on the right edge, as in Dayshade.
+  2. Every choice now in the menu is in it: show the bar, Essentials only or every button, open at login, plus the Dock option from B-015 once built; permissions show their state with a button to fix each.
+  3. The menu keeps the quick actions (show the bar, Essentials, quit); setup still opens on first launch.
+  4. Screenshots of each pane, light and dark, rendered the way the setup screens already are.
+- Promoted: 2026-12-20 · by: 261220-polished-birch
 
 ## Open
 ### B-009 Test on older macOS versions  `P2`
