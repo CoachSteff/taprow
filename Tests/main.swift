@@ -8,6 +8,9 @@ func check(_ ok: Bool, _ what: String, file: String = #fileID, line: Int = #line
 
 let tests: [(String, () -> Void)] = [
     ("bar layout", testBarLayout),
+    ("touch mode", testTouchMode),
+    ("bar choice", testBarChoice),
+    ("controls", testControls),
     ("essentials", testEssentials),
 ]
 

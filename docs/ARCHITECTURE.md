@@ -20,7 +20,7 @@
 - **No live stream for third parties.** `TouchBarServer` checks the caller for Apple's private right `com.apple.private.touchbar.display.stream` and silently drops the request without it. The stream then starts without an error and never delivers a frame, with or without Screen Recording.
 - Apple's own `screencapture -b` (documented in its man page) captures the simulated bar, in about 21 ms, and works under Taprow's Screen Recording permission. That is the picture Taprow shows.
 - **No touches without full trust.** `DFRTouchBarSimulatorPostEventWithMouseActivity` works only with `kTCCServicePostEvent`, which belongs to Accessibility. macOS 27.3 calls that "System & App Protection Override" and it opens all data on the Mac. The new per-app variants (`…PerTarget`) need a target app; `TouchBarServer` passes none, so they don't apply (read from its code, not tried).
-- Until the helper has that access, Taprow carries out the four default Control Strip buttons itself: CoreAudio for sound, `DisplayServices` for the display, and opening Siri. It finds them by position from the right edge: four buttons of 72 points, or five of 57.6 when an app has added its own, which only the picture shows. It follows the user's own order in `com.apple.controlstrip`.
+- Until the helper has that access, Taprow carries out the four default Control Strip buttons itself: CoreAudio for sound, `DisplayServices` for the display, and opening Siri. It finds them by position from the right edge: four buttons of 72 points, or five of 57.6 when an app has added its own, which only the picture shows. It follows the user's own order in `com.apple.controlstrip`. It acts only when the picture clearly shows the collapsed strip with four or five buttons; on the full strip, a slider or anything unclear a click does nothing. `Tests/fixtures/` holds real frames of each case.
 - A slider or the full strip can cover the middle of the bar. So Taprow spreads the picture over the screen width only when it sees the collapsed Control Strip.
 - The bar measures 1085 × 30 points, 2170 × 60 pixels.
 
@@ -29,6 +29,7 @@
 - macOS gives a running program the same answer about a permission for as long as it lives. So while the setup window waits, Taprow asks a fresh copy every 1.5 seconds: itself with `--probe-screen`, the helper with `check`. New access for the helper restarts the helper, not Taprow.
 - The step is remembered, because macOS may offer to quit and reopen Taprow halfway.
 - The limited version is the default. Full access is a separate choice that says what it opens.
+- Once Taprow Touch has access, setup and the menu offer the essentials again. That choice (`touchMode` in the defaults) is read on every click, so forwarding stops at once and comes back without a new grant. Taprow cannot take the access back; only System Settings can, and the screen says so.
 - The window moves to the left edge while System Settings is open, so it doesn't cover the macOS warning.
 
 ## Pace

@@ -39,6 +39,13 @@ guard let bar = windows.lazy.compactMap({ find($0) { attr($0, "AXDescription") a
     print("FAIL no Touch Bar group among \(windows.count) windows"); exit(1)
 }
 
+let saved = (Brightness.value, Sound.volume, Sound.muted)
+func restore() {
+    if let v = saved.0 { Brightness.value = v }
+    if let v = saved.1 { Sound.volume = v }
+    if let v = saved.2 { Sound.muted = v }
+}
+
 // 1 and 2: the buttons, as VoiceOver reads them.
 var buttons: [String: AXUIElement] = [:]
 for k in kids(bar) {
@@ -94,17 +101,6 @@ func key(_ code: CGKeyCode) {
     for down in [true, false] { CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)?.post(tap: .cghidEventTap) }
     wait(0.25)
 }
-func type(_ text: String) {
-    for ch in text.utf16 {
-        for down in [true, false] {
-            let e = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down)
-            var c = ch
-            e?.keyboardSetUnicodeString(stringLength: 1, unicodeString: &c)
-            e?.post(tap: .cghidEventTap)
-        }
-    }
-    wait(0.4)
-}
 let (down, right, enter) = (CGKeyCode(125), CGKeyCode(124), CGKeyCode(36))
 // A full menu bar hides some items behind "Show Hidden Menu Bar Items"; Control-F8 reaches that too.
 func overflow() -> AXUIElement? {
@@ -116,7 +112,11 @@ func overflow() -> AXUIElement? {
     }
     return nil
 }
-func viaMenu(_ title: String, _ downs: Int) {
+func selected(_ e: AXUIElement) -> String? {
+    find(e, 3) { attr($0, "AXRole") as? String == "AXMenuItem" && attr($0, "AXSelected") as? Bool == true }.flatMap { attr($0, "AXTitle") as? String }
+}
+// Opens the status menu, then only arrow keys and Return: down to Essentials, right, down to the item.
+func viaMenu(_ title: String) {
     if attr(app, "AXExtrasMenuBar") == nil, let more = overflow() {
         AXUIElementPerformAction(more, "AXPress" as CFString)
         wait(0.8)
@@ -124,30 +124,32 @@ func viaMenu(_ title: String, _ downs: Int) {
     guard let extras = attr(app, "AXExtrasMenuBar"), let item = kids(extras as! AXUIElement).first else { return report(false, "Taprow has a status item") }
     AXUIElementPerformAction(item, "AXPress" as CFString)
     wait(0.5)
-    type("Ess")
-    key(right)
-    if let essentials = find(item, 4, { attr($0, "AXTitle") as? String == "Essentials" }) {
-        print("  Essentials submenu:", kids(essentials).flatMap(kids).map { "\(attr($0, "AXTitle") as? String ?? "")\(attr($0, "AXEnabled") as? Bool == true ? "" : " (off)")" })
+    guard let menu = kids(item).first, let essentials = kids(menu).first(where: { attr($0, "AXTitle") as? String == "Essentials" }) else {
+        key(53); return report(false, "the status menu has Essentials")
     }
-    type(title)
-    for _ in 0..<downs { key(down) }
+    for _ in 0..<10 where selected(menu) != "Essentials" { key(down) }
+    key(right)
+    print("  Essentials submenu:", kids(essentials).flatMap(kids).map { "\(attr($0, "AXTitle") as? String ?? "")\(attr($0, "AXEnabled") as? Bool == true ? "" : " (off)")" })
+    for _ in 0..<10 where selected(essentials) != title { key(down) }
+    print("  Return on:", selected(essentials) ?? "nothing")
+    guard selected(essentials) == title else { key(53); key(53); return report(false, "the keyboard reaches \(title)") }
     key(enter)
     wait(0.5)
 }
 if let was = Sound.volume {
-    viaMenu("Volume", 1) // Volume Down
+    viaMenu("Volume Down")
     let now = Sound.volume
     Sound.volume = was
     report(near(now, Control.step(was, by: -1)), "Essentials > Volume Down from the keyboard: \(was) -> \(now ?? -1) -> back \(Sound.volume ?? -1)")
 }
 if let was = Brightness.value {
-    viaMenu("Brightness", 1) // Brightness Down
+    viaMenu("Brightness Down")
     let now = Brightness.value
     Brightness.value = was
     report(near(now, Control.step(was, by: -1)), "Essentials > Brightness Down from the keyboard: \(was) -> \(now ?? -1) -> back \(Brightness.value ?? -1)")
 }
 if let was = Sound.muted {
-    viaMenu("Mute", 0)
+    viaMenu("Mute")
     let now = Sound.muted
     Sound.muted = was
     report(now == !was, "Essentials > Mute from the keyboard: \(was) -> \(now.map(String.init) ?? "none") -> back \(Sound.muted.map(String.init) ?? "none")")
@@ -165,11 +167,12 @@ if let siri = buttons["Siri"] {
     key(53) // Escape closes it again
     wait(1.5)
     if siriShows() { print("skip Essentials > Open Siri: Siri is still open") } else {
-        viaMenu("Open", 0)
+        viaMenu("Open Siri")
         wait(2)
         report(siriShows(), "Essentials > Open Siri from the keyboard opens Siri")
         key(53)
     }
 }
+restore()
 print(failures == 0 ? "all live checks passed" : "\(failures) live checks failed")
 exit(failures == 0 ? 0 : 1)

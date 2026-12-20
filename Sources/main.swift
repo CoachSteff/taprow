@@ -50,7 +50,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         engine.onClick = { [weak self] in self?.model?.tapped = true }
         engine.onSetup = { [weak self] in self?.openSetup() }
         log.notice("can set: brightness \(Brightness.value != nil), volume \(Sound.volume != nil), mute \(Sound.muted != nil)")
-        if allowed { show() }
+        if BarChoice.showAtLaunch(hidden: BarChoice().hidden, screenAllowed: allowed) { show() }
+        else if allowed { log.notice("bar stays hidden by choice") }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             self?.panel?.fit()
         }
@@ -86,6 +87,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         add("Show Touch Bar", #selector(toggle), on: panel?.isVisible == true)
         menu.addItem(withTitle: "Essentials", action: nil, keyEquivalent: "").submenu = essentials.menu
         menu.addItem(.separator())
+        // Only once Taprow Touch has access; before that, setup is the way to every button.
+        if let engine, engine.touchAllowed {
+            add("Essentials Only", #selector(useEssentials), on: engine.modeStore.mode == .essentials)
+            add("Every Button (Taprow Touch)", #selector(useEveryButton), on: engine.modeStore.mode == .everyButton)
+            menu.addItem(.separator())
+        }
         add("Set Up Taprow…", #selector(openSetup))
         add("Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
@@ -102,9 +109,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if panel?.isVisible == true {
             panel?.orderOut(nil)
             engine?.stop()
+            BarChoice().store(hidden: true)
         } else {
             show()
+            if allowed { BarChoice().store(hidden: false) }
         }
+    }
+
+    @objc private func useEssentials() { choose(.essentials) }
+    @objc private func useEveryButton() { choose(.everyButton) }
+
+    private func choose(_ mode: TouchMode) {
+        engine?.modeStore.mode = mode
+        if model?.mode != mode { model?.mode = mode }
     }
 
     @objc private func toggleLogin() {
@@ -124,7 +141,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let step: SetupModel.Step = !allowed ? .welcome
             : UserDefaults.standard.bool(forKey: "setupDone") ? .choice
             : saved == .helper ? .helper : .welcome
-        let model = SetupModel(step: step, screenAllowed: allowed, touchAllowed: touch)
+        let model = SetupModel(step: step, screenAllowed: allowed, touchAllowed: touch, mode: engine?.modeStore.mode ?? .everyButton)
+        model.choose = { [weak self] in self?.engine?.modeStore.mode = $0 }
         model.askScreen = { [weak self] in
             self?.setup?.stepAside()
             // macOS shows its own prompt the first time only; after that the Settings page is the way in.
@@ -199,11 +217,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             ("1-welcome", .welcome, false, false, false, false), ("2-waiting", .welcome, false, false, true, false),
             ("3-allowed", .welcome, true, false, false, false), ("4-choice", .choice, true, false, false, false),
             ("5-helper", .helper, true, false, true, false), ("6-try", .done, true, false, false, false),
-            ("7-done", .done, true, true, false, true), ("8-choice-full", .choice, true, true, false, false)]
+            ("7-done", .done, true, true, false, true), ("8-choice-full", .choice, true, true, false, false),
+            ("9-choice-full-essentials", .choice, true, true, false, false), ("10-try-full-essentials", .done, true, true, false, false)]
         let saved = UserDefaults.standard.string(forKey: "setupStep")
         for (name, step, screen, touch, asked, tapped) in states {
             for dark in [false, true] {
-                let model = SetupModel(step: step, screenAllowed: screen, touchAllowed: touch)
+                let model = SetupModel(step: step, screenAllowed: screen, touchAllowed: touch,
+                                       mode: name.hasSuffix("-essentials") ? .essentials : .everyButton)
                 model.asked = asked
                 model.tapped = tapped
                 let window = SetupWindow(model: model)
