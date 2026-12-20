@@ -38,14 +38,12 @@ final class BarView: NSView {
         let scale = BarLayout.scale(bounds.width), size = BarLayout.bar
         context.interpolationQuality = .high
         context.scaleBy(x: scale, y: scale)
-        let room = bounds.width / scale - size.width
         func part(_ from: CGFloat, _ to: CGFloat, at x: CGFloat) {
             let pixels = CGFloat(image.width) / size.width
             let area = CGRect(x: from * pixels, y: 0, width: (to - from) * pixels, height: CGFloat(image.height))
             if let piece = image.cropping(to: area) { context.draw(piece, in: CGRect(x: x, y: 0, width: to - from, height: size.height)) }
         }
-        if let split { part(0, split, at: 0) }
-        part(split ?? 0, size.width, at: room + (split ?? 0))
+        for piece in BarLayout.parts(width: bounds.width / scale, split: split) { part(piece.from, piece.to, at: piece.from + piece.shift) }
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -110,7 +108,7 @@ final class BarView: NSView {
             guard let control = control(at: slot.midX), !shown.contains(where: { $0.control == control }) else { continue }
             let element = elements[control] ?? EssentialElement(control, parent: self) { [weak self] in if self?.stale == false { self?.carryOut($0) } }
             elements[control] = element
-            element.update(frame: BarLayout.drawn(slot, width: bounds.width))
+            element.update(frame: BarLayout.drawn(slot, width: bounds.width, split: split))
             shown.append(element)
         }
         return shown + (super.accessibilityChildren() ?? [])

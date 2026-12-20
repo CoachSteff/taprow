@@ -7,7 +7,7 @@
 | `Sources/TouchBarEngine.swift` | Captures the picture, sends touches to the helper |
 | `Sources/Controls.swift` | Brightness, volume, mute and Siri, done by Taprow itself, and the slider |
 | `Sources/BarPanel.swift` | The strip on screen and the view that shows the picture and handles clicks |
-| `Sources/BarLayout.swift` | Place of the strip, and how the picture is spread over its width |
+| `Sources/BarLayout.swift` | Place of the strip, and how the picture is spread over its width: esc left, Control Strip right, the app's buttons centred between |
 | `Sources/SetupWindow.swift` | The setup window and its four steps |
 | `Sources/main.swift` | Menu bar item, setup, permissions, login item, clean shutdown, checks |
 | `Resources/draw-icons.swift` | Draws both icons |
