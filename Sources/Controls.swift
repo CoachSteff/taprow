@@ -9,19 +9,28 @@ enum Control: String {
     case mute = "com.apple.system.mute"
     case siri = "com.apple.system.siri"
 
-    /// The button at x, counted from the right edge of the collapsed Control Strip.
-    static func at(x: CGFloat, barWidth: CGFloat, image: CGImage?) -> Control? {
-        let custom = CFPreferencesCopyAppValue("MiniCustomized" as CFString, "com.apple.controlstrip" as CFString) as? [String]
-        let strip = custom ?? [Control.brightness, .volume, .mute, .siri].map(\.rawValue)
-        let fromRight = Int((barWidth - x) / buttonWidth(in: image))
-        guard x >= 0, x < barWidth, fromRight < strip.count else { return nil }
+    /// The user's Control Strip, left to right, as set in System Settings.
+    static var strip: [String] {
+        CFPreferencesCopyAppValue("MiniCustomized" as CFString, "com.apple.controlstrip" as CFString) as? [String]
+            ?? [Control.brightness, .volume, .mute, .siri].map(\.rawValue)
+    }
+
+    /// The button at x (0 to 1085), counted from the right edge of the collapsed Control Strip in this order.
+    /// nil unless the picture clearly shows that strip with four or five buttons.
+    static func at(x: CGFloat, image: CGImage?, strip: [String]) -> Control? {
+        let width = BarLayout.bar.width
+        guard let image, let button = buttonWidth(in: image), x >= width - 288, x < width else { return nil }
+        let fromRight = Int((width - x) / button)
+        guard fromRight < strip.count else { return nil }
         return Control(rawValue: strip[strip.count - 1 - fromRight])
     }
 
     /// The strip has room for four buttons of 72 points. An app can add its own on the left, and then
     /// five share that room. Only the picture tells which: look where the thin lines between buttons are.
-    static func buttonWidth(in image: CGImage?) -> CGFloat {
-        guard let image else { return 72 }
+    /// nil when the collapsed strip isn't there at full size, or the lines fit neither.
+    static func buttonWidth(in image: CGImage) -> CGFloat? {
+        // The split sits 2 points left of the strip: an arrow of 16 points, then the room of 288.
+        guard let split = BarLayout.split(image), abs(BarLayout.bar.width - split - 2 - 16 - 288) <= 3 else { return nil }
         let pixels = BarLayout.grey(image), width = Int(BarLayout.bar.width) * 2
         // Above and below the symbols, how much darker is each expected line than the button beside it?
         func lines(_ button: CGFloat) -> Int {
@@ -34,7 +43,10 @@ enum Control: String {
             }
             return dips.min() ?? 0
         }
-        return lines(57.6) > max(lines(72), 4) ? 57.6 : 72
+        let four = lines(72), five = lines(57.6)
+        if four >= 12, five <= 4 { return 72 }
+        if five >= 12, four <= 4 { return 57.6 }
+        return nil
     }
 }
 
