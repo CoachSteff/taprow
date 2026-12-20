@@ -41,8 +41,8 @@ last_groomed: 2026-12-20
   1. App and helper are signed with a Developer ID Application certificate, hardened runtime and secure timestamp.
   2. Apple notarizes the build, the ticket is stapled, and `spctl --assess` accepts it.
   3. A downloaded copy opens on a Mac that never built it, and the helper starts there.
-- Progress: 20 Dec 2026, `release.sh` written. Without the certificate it stops with a clear message; signing with Apple's timestamp and the zip round trip pass with the development certificate. Notarizing has not been run.
-- Notes: this Mac has no Developer ID certificate and no notary login yet (20 Dec 2026). Changing certificate or bundle name means granting the permissions again. Example: `biep/scripts/share-app.sh`.
+- Progress: 20 Dec 2026, `release.sh` written. Without the certificate it stops with a clear message; signing with Apple's timestamp and the zip round trip pass with the development certificate. The same day Apple accepted the 0.1.0 build: criteria 1 and 2 are met, also for a copy marked as downloaded. Criterion 3 still needs another Mac.
+- Notes: the MacBook Pro M5 has the certificate and the notary login `taprow-notary`. Changing certificate or bundle name means granting the permissions again. Example: `biep/scripts/share-app.sh`.
 
 ### B-005 Publish the source to the public-repo standard  `P1`
 - Added: 2026-12-20 · source: Steff
