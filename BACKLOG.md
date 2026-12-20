@@ -17,18 +17,6 @@ last_groomed: 2026-12-20
 - Promoted: 2026-12-20 · by: 261220-fresh-elk
 - Sprint: 261220-witty-channel · worker: 261220-wide-titanium · attempt: 1
 
-### B-011 Let users switch back to Essentials after enabling Taprow Touch  `P2`
-- Added: 2026-12-20 · source: app review, session 261220-fresh-elk
-- Done when:
-  1. With helper access granted, the setup window and the menu offer an explicit choice between Essentials and Taprow Touch; the text says only System Settings can take back the macOS permission. Shown in new `--render-setup` PNGs, light and dark.
-  2. With access granted and Essentials chosen, a click goes to Taprow's own Essentials controls and never to the helper (`./test.sh`).
-  3. The choice is stored and read back after a relaunch (`./test.sh`, with a throwaway `UserDefaults` suite).
-  4. Choosing Taprow Touch again restores forwarding without asking for a new grant (`./test.sh`).
-  5. `./build.sh` succeeds.
-- Notes: setup says the choice can be changed later, but the already-authorised screen only offers Continue. Put the choice in a small type outside `main.swift` so the tests can reach it.
-- Promoted: 2026-12-20 · by: 261220-fresh-elk
-- Sprint: 261220-witty-channel · worker: 261220-onyx-topaz · attempt: 1
-
 ### B-012 Make Essentials controls usable without a mouse  `P2`
 - Added: 2026-12-20 · source: app review, session 261220-fresh-elk
 - Done when:
@@ -95,6 +83,11 @@ last_groomed: 2026-12-20
 ## Blocked
 
 ## Done
+### B-011 Let users switch back to Essentials after enabling Taprow Touch  `P2`
+- Added: 2026-12-20 · source: app review, session 261220-fresh-elk
+- Done: 2026-12-20 · 1: setup renders the two-option choice with the System Settings sentence, light and dark (9-choice-full-essentials, 8-choice-full); menu radio items shown only with access, read in code · 2-4: `./test.sh` "touch mode" passes (routing, relaunch via fresh UserDefaults suite, back to every button without a new grant) · 5: `./build.sh` ok · commit 3237bb5
+- Notes: switching modes while a touch is held down sends no "up" to the helper; harmless via the menu, worth a look if a shortcut is ever added.
+
 ### B-005 Publish the source to the public-repo standard  `P1`
 - Added: 2026-12-20 · source: Steff
 - Done: 2026-12-20 · scan of tree and history clean; `gh repo view` says PUBLIC, MIT, issues off; README notice, badges and the private-functions section are live and the badges resolve; an anonymous clone builds with `SIGN_WITH=- ./build.sh`; the release zip downloads without login and matches the notarized build; name check recorded in 9d4079b · https://github.com/CoachSteff/taprow

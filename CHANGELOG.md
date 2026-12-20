@@ -4,6 +4,10 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Added
+
+- People who gave Taprow Touch full access can choose the essentials again, from setup or the menu bar; the choice is remembered (B-011)
+
 ## [0.1.0] - 2026-12-20
 
 ### Added
