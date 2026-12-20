@@ -44,17 +44,29 @@ final class BarView: NSView {
         switch Control.at(x: x, barWidth: engine.size.width) {
         case .brightness:
             if let now = Brightness.value { slide(now, "sun.min.fill", "sun.max.fill") { Brightness.value = $0 } }
+            else { say("This display doesn’t let your Mac change its brightness.") }
         case .volume:
             if let now = Sound.volume { slide(now, "speaker.fill", "speaker.wave.3.fill") { Sound.volume = $0 } }
+            else { say("This sound output has no volume your Mac can change.") }
         case .mute:
             if let muted = Sound.muted { Sound.muted = !muted }
+            else { say("Your Mac can’t mute this sound output.") }
         case .siri:
             NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: "/System/Applications/Siri.app"), configuration: .init())
         case nil:
+            say("This button needs Taprow Touch.", button: "Set Up…") { [engine] in engine.onSetup?() }
             return
         }
         engine.onClick?()
         engine.poke()
+    }
+
+    private func say(_ text: String, button: String? = nil, action: (() -> Void)? = nil) {
+        subviews.forEach { $0.removeFromSuperview() }
+        let overlay = MessageOverlay(text, button: button, action: action)
+        overlay.frame = bounds
+        overlay.autoresizingMask = [.width, .height]
+        addSubview(overlay)
     }
 
     private func slide(_ value: Float, _ low: String, _ high: String, change: @escaping (Float) -> Void) {

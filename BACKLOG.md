@@ -1,11 +1,20 @@
 ---
 title: Backlog — Taprow
 project: taprow
-next_id: 7
+next_id: 8
 last_groomed: 2026-12-20
 ---
 
 ## Doing
+### B-007 Say why a button does nothing  `P1`
+- Added: 2026-12-20 · source: Steff, first try on another Mac: only Siri responded
+- Done when:
+  1. Without the helper, esc, emoji and the other view-only buttons say what they need and offer the setup.
+  2. Brightness, volume and mute say so when the display or sound output can't be changed.
+  3. Brightness also works on external Apple displays.
+  4. Steff confirms the cause on that Mac.
+- Progress: 20 Dec 2026, built. Criterion 1 checked in a picture; the messages of 2 and the external display of 3 have not been seen on real hardware.
+
 ### B-002 Make every button on the bar work, through a separate touch helper  `P1`
 - Added: 2026-12-20 · source: Steff
 - Done when:

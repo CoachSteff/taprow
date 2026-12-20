@@ -52,21 +52,25 @@ enum Sound {
     }
 }
 
-/// Brightness of the built-in display. macOS has no public function for it.
+/// Brightness of the built-in display, or else of an Apple display that lets the Mac set it.
+/// macOS has no public function for it.
 enum Brightness {
     private static let library = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_NOW)
+    private static func read(_ display: CGDirectDisplayID) -> Float? {
+        typealias Get = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
+        guard let f = dlsym(library, "DisplayServicesGetBrightness") else { return nil }
+        var v: Float = 0
+        return unsafeBitCast(f, to: Get.self)(display, &v) == 0 ? v : nil
+    }
     private static var display: CGDirectDisplayID? {
         var ids = [CGDirectDisplayID](repeating: 0, count: 16), count: UInt32 = 0
         CGGetOnlineDisplayList(16, &ids, &count)
-        return ids.prefix(Int(count)).first { CGDisplayIsBuiltin($0) != 0 }
+        let usable = ids.prefix(Int(count)).filter { read($0) != nil }
+        return usable.first { CGDisplayIsBuiltin($0) != 0 } ?? usable.first
     }
+    /// nil when no display lets the Mac set its brightness, as with most external ones.
     static var value: Float? {
-        get {
-            typealias Get = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
-            guard let display, let f = dlsym(library, "DisplayServicesGetBrightness") else { return nil }
-            var v: Float = 0
-            return unsafeBitCast(f, to: Get.self)(display, &v) == 0 ? v : nil
-        }
+        get { display.flatMap(read) }
         set {
             typealias Set = @convention(c) (CGDirectDisplayID, Float) -> Int32
             guard let newValue, let display, let f = dlsym(library, "DisplayServicesSetBrightness") else { return }
@@ -121,4 +125,40 @@ final class SliderOverlay: NSView {
         leave = item
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: item)
     }
+}
+
+/// Covers the bar for a moment to say why a button did nothing.
+final class MessageOverlay: NSView {
+    private let action: (() -> Void)?
+
+    init(_ text: String, button: String? = nil, action: (() -> Void)? = nil) {
+        self.action = action
+        super.init(frame: .zero)
+        appearance = NSAppearance(named: .darkAqua)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.black.cgColor
+        let label = NSTextField(labelWithString: text)
+        label.textColor = .white
+        let row = NSStackView(views: [label])
+        if let button {
+            let b = BarButton(title: button, target: self, action: #selector(pressed))
+            b.bezelStyle = .rounded
+            row.addArrangedSubview(b)
+        }
+        row.spacing = 14
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+        NSLayoutConstraint.activate([row.centerXAnchor.constraint(equalTo: centerXAnchor), row.centerYAnchor.constraint(equalTo: centerYAnchor)])
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in self?.removeFromSuperview() }
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func mouseDown(with event: NSEvent) { removeFromSuperview() }
+    @objc private func pressed() { removeFromSuperview(); action?() }
+}
+
+private final class BarButton: NSButton {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

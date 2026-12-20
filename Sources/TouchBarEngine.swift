@@ -29,6 +29,7 @@ final class TouchBarEngine {
     private(set) var captures = 0
     var onFrame: ((CGImage) -> Void)?
     var onClick: (() -> Void)?
+    var onSetup: (() -> Void)?
 
     init?() {
         dlopen("/System/Library/PrivateFrameworks/DFRFoundation.framework/DFRFoundation", RTLD_NOW)
@@ -56,7 +57,8 @@ final class TouchBarEngine {
         try? FileManager.default.removeItem(at: file)
     }
 
-    var touchAllowed: Bool { helper.allowed }
+    /// "--essentials" ignores the helper's access, to check what people without it get.
+    var touchAllowed: Bool { helper.allowed && !CommandLine.arguments.contains("--essentials") }
     func probeTouch(_ answer: @escaping (Bool) -> Void) { helper.probe(answer) }
     func askForTouch() { helper.send("ask") }
 

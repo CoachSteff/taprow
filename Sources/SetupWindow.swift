@@ -228,5 +228,6 @@ final class SetupWindow: NSWindow {
         level = .normal
         NSApp.activate()
         makeKeyAndOrderFront(nil)
+        orderFrontRegardless() // after a restart macOS may not let Taprow come forward by itself
     }
 }

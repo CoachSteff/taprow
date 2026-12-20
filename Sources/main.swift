@@ -47,6 +47,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         log.notice("launched, screen recording allowed: \(self.allowed)")
         panel = BarPanel(engine: engine)
         engine.onClick = { [weak self] in self?.model?.tapped = true }
+        engine.onSetup = { [weak self] in self?.openSetup() }
+        log.notice("can set: brightness \(Brightness.value != nil), volume \(Sound.volume != nil), mute \(Sound.muted != nil)")
         if allowed { show() }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             self?.panel?.fit()
@@ -219,7 +221,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     /// Saves the strip to a PNG, logs the idle processor use and quits. Optional "--tap x" first
-    /// taps the bar at x (0 to 1085). "--selftest" checks sound and brightness, leaving them as they were.
+    /// taps the bar at x (0 to 1085), with "--essentials" as if the helper had no access. "--selftest" checks sound and brightness, leaving them as they were.
     private func snapshot(to path: String) {
         let args = CommandLine.arguments
         func after(_ seconds: Double, _ work: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work) }
