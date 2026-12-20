@@ -61,6 +61,7 @@ last_groomed: 2026-12-20
   1. The `go-public` skill is followed: scan, MIT licence, brand reserved, README notice and badges, issues off, release, then public.
   2. The README says plainly that the app uses private Apple functions, what full access means, and which macOS versions were tested.
   3. Someone without an Apple certificate can build it and see the bar; touches stay off in such a build, because the helper cannot verify who started it. Today such a build shows no bar at all.
+- Progress: 20 Dec 2026, criterion 0 met as a first check, not legal advice. TMview (EU, US and other offices) has no trademark "Taprow"; for "tap row" the first 30 of 132 loose matches were read and none is close. App stores: no such app. A design student's shoe shop concept uses the name. Domains: taprow.app, .dev, .eu, .be, .net and .org are free; taprow.com is taken and for sale by Atom (registered until 23 Dec 2026).
 
 ## Open
 
