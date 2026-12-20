@@ -15,6 +15,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private var termination: DispatchSourceSignal?
     private var allowed = CGPreflightScreenCaptureAccess()
     private var setup: SetupWindow?
+    private var settings: SettingsWindow?
+    private var settingsModel: SettingsModel?
+    private var settingsPoll: Timer?
     private var model: SetupModel?
     private var poll: Timer?
     private var probing = false
@@ -23,6 +26,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let i = CommandLine.arguments.firstIndex(of: "--render-setup"), CommandLine.arguments.count > i + 1 {
             renderSetup(to: CommandLine.arguments[i + 1])
+            return
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "--render-settings"), CommandLine.arguments.count > i + 1 {
+            renderSettings(to: CommandLine.arguments[i + 1])
             return
         }
         // A crash may have left the Dock hidden by Taprow: put back what the user had.
@@ -93,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         // Only with the Dock at the bottom: a Dock on the side never covers the bar's edge. A Dock the user
         // hides themselves already leaves the edge free, so the item shows only while it can do something.
         let dock = SystemDock(), hiddenByTaprow = DockChoice().original != nil
-        if dock.atBottom, hiddenByTaprow || !dock.autohide {
+        if SettingsPane.dockOffered(atBottom: dock.atBottom, autohide: dock.autohide, hiddenByTaprow: hiddenByTaprow) {
             add("Hide the Dock while Taprow shows", #selector(toggleDock), on: hiddenByTaprow)
         }
         menu.addItem(withTitle: "Essentials", action: nil, keyEquivalent: "").submenu = essentials.menu
@@ -104,6 +111,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             add("Every Button (Taprow Touch)", #selector(useEveryButton), on: engine.modeStore.mode == .everyButton)
             menu.addItem(.separator())
         }
+        let settingsItem = menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
         add("Set Up Taprow…", #selector(openSetup))
         add("Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
@@ -150,6 +159,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         } catch { NSAlert(error: error).runModal() }
     }
 
+    // MARK: Settings
+
+    private func makeSettingsModel() -> SettingsModel {
+        let m = SettingsModel()
+        m.toggleBar = { [weak self] in self?.toggle() }
+        m.toggleLogin = { [weak self] in self?.toggleLogin() }
+        m.choose = { [weak self] in self?.choose($0) }
+        m.toggleDock = { [weak self] in self?.toggleDock() }
+        m.openScreenSettings = { [weak self] in self?.openPrivacySettings("Privacy_ScreenCapture") }
+        m.openTouchSettings = { [weak self] in self?.openPrivacySettings("Privacy_Accessibility") }
+        m.refresh = { [weak self, weak m] in
+            guard let self, let m else { return }
+            m.barShown = self.panel?.isVisible == true
+            m.login = SMAppService.mainApp.status == .enabled
+            m.mode = self.engine?.modeStore.mode ?? .everyButton
+            m.touchAllowed = self.engine?.touchAllowed ?? false
+            m.screenAllowed = CGPreflightScreenCaptureAccess() || self.allowed
+            let dock = SystemDock(), hidden = DockChoice().original != nil
+            m.dockHidden = hidden
+            m.dockOffered = SettingsPane.dockOffered(atBottom: dock.atBottom, autohide: dock.autohide, hiddenByTaprow: hidden)
+        }
+        m.refresh()
+        return m
+    }
+
+    @objc private func openSettings() {
+        if let settings { settings.comeBack(); return }
+        let model = makeSettingsModel()
+        let window = SettingsWindow(model: model)
+        window.delegate = self
+        settingsModel = model
+        settings = window
+        settingsPoll = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in model.refresh() }
+        window.comeBack()
+    }
+
     // MARK: Setup
 
     @objc private func openSetup() {
@@ -183,6 +228,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     func windowWillClose(_ notification: Notification) {
+        if (notification.object as? NSWindow) === settings {
+            settingsPoll?.invalidate()
+            settingsPoll = nil
+            settings = nil
+            settingsModel = nil
+            return
+        }
         poll?.invalidate()
         poll = nil
         setup = nil
@@ -256,6 +308,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             }
         }
         UserDefaults.standard.set(saved, forKey: "setupStep")
+        exit(0)
+    }
+
+    /// Draws every Settings pane to PNGs, light and dark, without touching any permission or setting.
+    private func renderSettings(to folder: String) {
+        let states: [(SettingsPane, Bool, Bool)] = [
+            (.general, false, false), (.touchBar, false, false), (.touchBar, true, true), (.controlStrip, false, false), (.dock, false, false), (.permissions, true, false)]
+        let saved = UserDefaults.standard.string(forKey: "settingsPane")
+        for (pane, touch, _) in states {
+            for dark in [false, true] {
+                let model = SettingsModel()
+                model.pane = pane
+                model.barShown = true
+                model.login = true
+                model.screenAllowed = true
+                model.touchAllowed = touch
+                model.dockOffered = true
+                model.dockHidden = pane == .dock
+                let window = SettingsWindow(model: model)
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                NSApp.activate()
+                window.makeKeyAndOrderFront(nil)
+                RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+                guard let view = window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
+                view.cacheDisplay(in: view.bounds, to: rep)
+                let name = pane == .touchBar ? (touch ? "touch-bar-access" : "touch-bar-no-access") : pane.rawValue
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/\(name)-\(dark ? "dark" : "light").png"))
+                window.orderOut(nil)
+            }
+        }
+        UserDefaults.standard.set(saved, forKey: "settingsPane")
         exit(0)
     }
 

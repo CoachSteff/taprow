@@ -9,6 +9,7 @@
 | `Sources/BarPanel.swift` | The strip on screen and the view that shows the picture and handles clicks |
 | `Sources/BarLayout.swift` | Place of the strip, and how the picture is spread over its width |
 | `Sources/SetupWindow.swift` | The setup window and its four steps |
+| `Sources/SettingsWindow.swift` | The Settings window: sidebar panes (General, Touch Bar, Control Strip, Dock, Permissions); every switch calls the action the menu uses |
 | `Sources/main.swift` | Menu bar item, setup, permissions, login item, clean shutdown, checks |
 | `Resources/draw-icons.swift` | Draws both icons |
 | `Tests/`, `test.sh` | The tests, run with `./test.sh` |
@@ -62,6 +63,12 @@ To see every setup screen, light and dark, without touching a permission (the fo
 
 ```bash
 build/Taprow.app/Contents/MacOS/Taprow --render-setup /tmp/setup
+```
+
+To see every Settings pane, light and dark (the folder must exist; the selected sidebar row and the switches lose their accent colour in this render, a limit of drawing a view off screen, not of the window):
+
+```bash
+build/Taprow.app/Contents/MacOS/Taprow --render-settings /tmp/settings
 ```
 
 The bar is one picture, so without Taprow Touch it gives VoiceOver its own buttons for brightness, volume, mute and Siri, placed where they are drawn; one this Mac can't change is off, with the reason as help. The keyboard gets the same four in the status menu under Essentials, so the bar itself never takes the focus. To check both with the Accessibility permission, start Taprow with `open -g build/Taprow.app --args --essentials`, then run the live check, which presses every button, clicks the bar, walks the menu with arrow keys and puts every value back:
