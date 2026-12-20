@@ -53,8 +53,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             self?.panel?.fit()
         }
-        // Another app in front means other buttons.
+        // Another app in front means other buttons, and the Dock may have changed meanwhile.
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.panel?.fit()
             self?.engine?.poke()
         }
         if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), CommandLine.arguments.count > i + 1 {
@@ -82,7 +83,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             item.state = on ? .on : .off
         }
         add("Show Touch Bar", #selector(toggle), on: panel?.isVisible == true)
-        add("Move Back Above the Dock", #selector(recenter))
         menu.addItem(.separator())
         add("Set Up Taprow…", #selector(openSetup))
         add("Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
@@ -104,8 +104,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             show()
         }
     }
-
-    @objc private func recenter() { panel?.fit(); show() }
 
     @objc private func toggleLogin() {
         do {

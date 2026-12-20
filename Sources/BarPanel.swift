@@ -17,7 +17,9 @@ final class BarView: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     override func draw(_ dirtyRect: NSRect) {
-        if let image { NSGraphicsContext.current?.cgContext.draw(image, in: bounds) }
+        guard let image, let context = NSGraphicsContext.current?.cgContext else { return }
+        context.interpolationQuality = .high
+        context.draw(image, in: bounds)
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -63,7 +65,7 @@ final class BarView: NSView {
 
     private func say(_ text: String, button: String? = nil, action: (() -> Void)? = nil) {
         subviews.forEach { $0.removeFromSuperview() }
-        let overlay = MessageOverlay(text, button: button, action: action)
+        let overlay = MessageOverlay(text, size: max(13, bounds.height * 0.36), button: button, action: action)
         overlay.frame = bounds
         overlay.autoresizingMask = [.width, .height]
         addSubview(overlay)
@@ -78,49 +80,53 @@ final class BarView: NSView {
     }
 }
 
-/// Floats above every app and never takes the keyboard focus, so the bar keeps showing the
-/// buttons of the app you are working in. Drag it by the black edge.
+/// Where the bar goes: the full width of the screen, as low as the Dock allows.
+enum BarLayout {
+    static let edge: CGFloat = 6
+
+    /// The black strip on screen, and the picture inside it.
+    static func frames(screen: CGRect, visible: CGRect, bar: CGSize) -> (strip: CGRect, picture: CGRect) {
+        // On very wide screens the bar would get too tall, so there the picture stops growing and is centred.
+        let scale = min((screen.width - 2 * edge) / bar.width, screen.height * 0.06 / bar.height)
+        let picture = CGSize(width: bar.width * scale, height: bar.height * scale)
+        // A hidden Dock can still keep a few points for itself.
+        let bottom = visible.minY - screen.minY < 10 ? screen.minY : visible.minY
+        return (CGRect(x: screen.minX, y: bottom, width: screen.width, height: picture.height + 2 * edge),
+                CGRect(x: (screen.width - picture.width) / 2, y: edge, width: picture.width, height: picture.height))
+    }
+}
+
+/// Stays above every app and never takes the keyboard focus, so the bar keeps showing the
+/// buttons of the app you are working in.
 final class BarPanel: NSPanel {
-    static let edge = CGSize(width: 14, height: 7)
     private let barSize: CGSize
 
     init(engine: TouchBarEngine) {
         barSize = engine.size
         super.init(contentRect: CGRect(origin: .zero, size: engine.size),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        level = .statusBar
+        // Just below the Dock, so a hidden Dock slides over the bar and stays usable.
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) - 1)
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        isOpaque = false
-        backgroundColor = .clear
-        hasShadow = true
+        backgroundColor = .black
+        hasShadow = false
         hidesOnDeactivate = false
-        isMovableByWindowBackground = true
-
-        let body = NSView()
-        body.wantsLayer = true
-        body.layer?.backgroundColor = NSColor.black.cgColor
-        body.layer?.cornerRadius = 12
-        body.layer?.borderWidth = 1
-        body.layer?.borderColor = NSColor(white: 1, alpha: 0.14).cgColor
-        contentView = body
-
-        let inner = BarView(engine: engine)
-        inner.autoresizingMask = [.width, .height]
-        body.addSubview(inner)
+        isMovable = false
+        contentView = NSView()
+        contentView?.wantsLayer = true
+        contentView?.layer?.backgroundColor = NSColor.black.cgColor
+        contentView?.addSubview(BarView(engine: engine))
         fit()
-        inner.frame = body.bounds.insetBy(dx: Self.edge.width, dy: Self.edge.height)
     }
 
     override var canBecomeKey: Bool { false }
 
     var bar: BarView? { contentView?.subviews.first as? BarView }
 
-    /// Centres the bar just above the Dock, shrinking it on screens narrower than the bar.
     func fit() {
-        guard let screen = NSScreen.main?.visibleFrame else { return }
-        let scale = min(1, (screen.width - 2 * Self.edge.width - 16) / barSize.width)
-        let size = CGSize(width: barSize.width * scale + 2 * Self.edge.width,
-                          height: barSize.height * scale + 2 * Self.edge.height)
-        setFrame(CGRect(x: screen.midX - size.width / 2, y: screen.minY + 8, width: size.width, height: size.height), display: true)
+        guard let screen = NSScreen.screens.first else { return }
+        let (strip, picture) = BarLayout.frames(screen: screen.frame, visible: screen.visibleFrame, bar: barSize)
+        if frame != strip { setFrame(strip, display: true) }
+        if bar?.frame != picture { bar?.frame = picture }
     }
 }

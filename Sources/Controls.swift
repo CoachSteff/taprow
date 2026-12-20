@@ -153,7 +153,7 @@ final class SliderOverlay: NSView {
 final class MessageOverlay: NSView {
     private let action: (() -> Void)?
 
-    init(_ text: String, button: String? = nil, action: (() -> Void)? = nil) {
+    init(_ text: String, size: CGFloat, button: String? = nil, action: (() -> Void)? = nil) {
         self.action = action
         super.init(frame: .zero)
         appearance = NSAppearance(named: .darkAqua)
@@ -161,10 +161,12 @@ final class MessageOverlay: NSView {
         layer?.backgroundColor = NSColor.black.cgColor
         let label = NSTextField(labelWithString: text)
         label.textColor = .white
+        label.font = .systemFont(ofSize: size)
         let row = NSStackView(views: [label])
         if let button {
             let b = BarButton(title: button, target: self, action: #selector(pressed))
             b.bezelStyle = .rounded
+            b.controlSize = .large
             row.addArrangedSubview(b)
         }
         row.spacing = 14

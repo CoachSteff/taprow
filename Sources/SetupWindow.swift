@@ -88,7 +88,7 @@ struct SetupView: View {
     private var welcome: some View {
         VStack(spacing: 22) {
             header("The Touch Bar, back on your Mac",
-                   "Apple’s own Touch Bar is still inside macOS. Taprow shows it above your Dock.")
+                   "Apple’s own Touch Bar is still inside macOS. Taprow shows it along the bottom of your screen.")
             status(model.screenAllowed, "Screen Recording",
                    model.screenAllowed ? "Allowed. There it is, at the bottom of your screen."
                    : model.asked ? "Turn on Taprow in System Settings. This ticks itself off."
@@ -188,7 +188,7 @@ struct SetupView: View {
     private var done: some View {
         VStack(spacing: 22) {
             header(model.tapped ? "That’s it" : "Try it",
-                   model.tapped ? "Taprow lives in your menu bar. Drag the bar by its black edge to move it."
+                   model.tapped ? "Taprow lives in your menu bar. Hide your Dock and the bar moves to the very bottom."
                    : "Click the volume button on the bar at the bottom of your screen.")
             status(model.tapped, model.tapped ? "Your click arrived" : "Waiting for your click",
                    model.touchAllowed ? "Every button works." : "Brightness, volume, mute and Siri work. For the rest, choose Set Up Taprow… in the menu bar.")

@@ -6,8 +6,9 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 
 ### Added
 
-- The Touch Bar built into macOS, shown in a floating strip above the Dock, with working brightness, volume, mute and Siri buttons (B-001)
+- The Touch Bar built into macOS, shown in a strip across the bottom of the screen, with working brightness, volume, mute and Siri buttons (B-001)
 - Every button on the bar can work, through the separate helper "Taprow Touch", the only part that gets full access (B-002)
+- The bar fills the width of the screen and moves to the very bottom when the Dock is hidden or on the side (B-008)
 - Clicks land on the right button when an app adds its own to the Control Strip (B-007)
 - Buttons that cannot work say why, and brightness also looks for external Apple displays (B-007)
 - A download signed with a Developer ID and notarized by Apple (B-004)

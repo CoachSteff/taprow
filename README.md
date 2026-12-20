@@ -2,7 +2,7 @@
 
 The MacBook Touch Bar (2016 to 2022), back on screen, on any Apple silicon Mac.
 
-macOS still contains Apple's own Touch Bar engine. Taprow switches it on and shows it in a slim black strip above the Dock. It is the original, not a copy, so apps that support the Touch Bar supply their own buttons.
+macOS still contains Apple's own Touch Bar engine. Taprow switches it on and shows it in a slim black strip across the bottom of the screen: right above the Dock, or at the very edge when the Dock is hidden or on the side. It is the original, not a copy, so apps that support the Touch Bar supply their own buttons.
 
 Brightness, volume, mute and Siri work right away. To make every button work, see the second permission below.
 
