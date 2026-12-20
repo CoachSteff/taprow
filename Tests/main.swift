@@ -11,6 +11,7 @@ let tests: [(String, () -> Void)] = [
     ("touch mode", testTouchMode),
     ("bar choice", testBarChoice),
     ("controls", testControls),
+    ("capture", testCapture),
 ]
 
 for (name, run) in tests {
