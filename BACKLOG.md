@@ -41,7 +41,8 @@ last_groomed: 2026-12-20
   1. App and helper are signed with a Developer ID Application certificate, hardened runtime and secure timestamp.
   2. Apple notarizes the build, the ticket is stapled, and `spctl --assess` accepts it.
   3. A downloaded copy opens on a Mac that never built it, and the helper starts there.
-- Notes: this Mac has no Developer ID certificate yet (20 Dec 2026). Changing certificate or bundle name means granting the permissions again. Example: `biep/scripts/share-app.sh`.
+- Progress: 20 Dec 2026, `release.sh` written. Without the certificate it stops with a clear message; signing with Apple's timestamp and the zip round trip pass with the development certificate. Notarizing has not been run.
+- Notes: this Mac has no Developer ID certificate and no notary login yet (20 Dec 2026). Changing certificate or bundle name means granting the permissions again. Example: `biep/scripts/share-app.sh`.
 
 ### B-005 Publish the source to the public-repo standard  `P1`
 - Added: 2026-12-20 · source: Steff

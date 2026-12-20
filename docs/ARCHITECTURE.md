@@ -65,3 +65,5 @@ Full access goes to the smallest possible program (Steff, 20 December 2026: a co
 ## Signing
 
 macOS treats an app signed with a revoked certificate as malware. `build.sh` therefore asks Apple about each certificate and falls back to ad hoc signing, which is enough to compile but not to run the bar.
+
+`./release.sh` makes the download: Developer ID signature, notarized and stapled by Apple, zipped, and checked as it comes out of the zip. It publishes nothing. What it needs once is at the top of the script.
