@@ -9,6 +9,10 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 - A menu item hides the Dock while Taprow shows, so the bar can sit at the bottom edge of the screen; your own Dock setting comes back when you untick it, quit, or after a crash (B-015)
 - A Settings window (⌘,) with every choice from the menu, the Dock option, the state of each permission and a first look at the Control Strip pane (B-017)
 
+### Changed
+
+- On a wide screen the app's buttons, such as typing suggestions, sit centred between esc and the Control Strip instead of at the left (B-016)
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

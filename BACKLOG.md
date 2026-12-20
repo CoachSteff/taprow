@@ -6,20 +6,6 @@ last_groomed: 2026-12-20
 ---
 
 ## Doing
-### B-016 Centre the app's buttons in the space left of the Control Strip  `P2`
-- Added: 2026-12-20 · source: Steff (screenshot: typing suggestions sit left, empty middle)
-- Done when:
-  1. On a screen wider than the bar with the collapsed Control Strip, the app part (right of esc, left of the split) is drawn centred between esc and the Control Strip: a test asserts the gap left and right of it differs by at most 1 point; esc starts at the left edge and the Control Strip ends at the right edge.
-  2. Every x in a drawn part maps back through `shift` to the same picture point it was drawn from (test over the esc, app and Control Strip parts at two screen widths); the gaps give nil.
-  3. Without a split (slider or full Control Strip open) and on a screen no wider than the bar, `drawn` and `shift` return what they return today (test).
-  4. Live in TextEdit, under the lock: a `--snapshot` shows the typing suggestions centred, and a click on a suggestion inserts that word.
-  5. `./test.sh` and `./build.sh` pass.
-- Cause: the picture is Apple's own 1085-point bar. `BarLayout.drawn` and `shift` keep the left part where Apple drew it and move only the Control Strip to the right edge, so all extra screen width becomes an empty gap in the middle.
-- Promoted: 2026-12-20 · by: 261220-polished-birch
-- Started: 2026-12-20
-- Sprint: 261220-airy-sequoia · worker: 261220-apt-storm · attempt: 1
-
-
 ## Ready
 ### B-003 Guide new users through setup in one window  `P1`
 - Added: 2026-12-20 · source: Steff
@@ -69,6 +55,10 @@ last_groomed: 2026-12-20
 
 ## Blocked
 ## Done
+### B-016 Centre the app's buttons in the space left of the Control Strip  `P2`
+- Added: 2026-12-20 · source: Steff (screenshot: typing suggestions sit left, empty middle)
+- Done: 2026-12-20 · 1: `BarLayout.parts` keeps esc (ends at 64 pt, measured in every fixture) at the left, the Control Strip at the right and centres the rest, gaps differ by at most 1 pt (test, widths 1511, 1512, 1728) · 2: every x in each part maps back through `shift` to its picture point, gaps give nil (test) · 3: no split, or a screen no wider than the bar, matches the old formulas (test) · 4: lead's live check on the merged build under the lock: TextEdit suggestions drawn centred, a real click on "the" turned "Hello for th" into "Hello for the" · 5: `./test.sh` 9 groups, `./build.sh` ok after the merge · commit e5984a4
+
 ### B-017 Give Taprow a Settings window in the Dayshade style  `P2`
 - Added: 2026-12-20 · source: Steff, reference: CoachSteff/dayshade `Sources/SettingsView.swift`
 - Done: 2026-12-20 · 1: one window with a sidebar of five panes with coloured rounded icons, cards with switches on the right (renders and live screenshots); opening twice gave one window (worker's CGWindowList, menu handler via a throwaway argument, status item not scriptable) · 2: General, Touch Bar (choice only with Taprow Touch access), Control Strip placeholder, Dock (B-015), Permissions with state and System Settings buttons; switches call the menu's own handlers; Show Touch Bar flipped live from the window set and cleared `barHidden` · 3: menu keeps show the bar, Essentials, Quit; with `setupDone` removed launch opened "Set Up Taprow" (screenshot) · 4: lead ran `--render-settings`, 12 PNGs light and dark, match the live window (selection, dark mode, accent, title) · 5: `./test.sh` 9 groups, `./build.sh` ok after the merge · commit 548c402
