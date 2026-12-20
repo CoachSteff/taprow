@@ -49,7 +49,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         engine.onClick = { [weak self] in self?.model?.tapped = true }
         engine.onSetup = { [weak self] in self?.openSetup() }
         log.notice("can set: brightness \(Brightness.value != nil), volume \(Sound.volume != nil), mute \(Sound.muted != nil)")
-        if allowed { show() }
+        if BarChoice.showAtLaunch(hidden: BarChoice().hidden, screenAllowed: allowed) { show() }
+        else if allowed { log.notice("bar stays hidden by choice") }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             self?.panel?.fit()
         }
@@ -106,8 +107,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if panel?.isVisible == true {
             panel?.orderOut(nil)
             engine?.stop()
+            BarChoice().store(hidden: true)
         } else {
             show()
+            if allowed { BarChoice().store(hidden: false) }
         }
     }
 
