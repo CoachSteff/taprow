@@ -29,6 +29,7 @@
 - macOS gives a running program the same answer about a permission for as long as it lives. So while the setup window waits, Taprow asks a fresh copy every 1.5 seconds: itself with `--probe-screen`, the helper with `check`. New access for the helper restarts the helper, not Taprow.
 - The step is remembered, because macOS may offer to quit and reopen Taprow halfway.
 - The limited version is the default. Full access is a separate choice that says what it opens.
+- Once Taprow Touch has access, setup and the menu offer the essentials again. That choice (`touchMode` in the defaults) is read on every click, so forwarding stops at once and comes back without a new grant. Taprow cannot take the access back; only System Settings can, and the screen says so.
 - The window moves to the left edge while System Settings is open, so it doesn't cover the macOS warning.
 
 ## Pace

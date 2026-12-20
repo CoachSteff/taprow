@@ -1,6 +1,6 @@
 import AppKit
 
-/// The live picture. With the helper allowed, every click and drag becomes a touch on the real bar.
+/// The live picture. With the helper allowed and every button chosen, every click and drag becomes a touch on the real bar.
 /// Without it, Taprow carries out the Control Strip buttons itself and the rest is view-only.
 final class BarView: NSView {
     private let engine: TouchBarEngine
@@ -40,10 +40,10 @@ final class BarView: NSView {
         let scale = BarLayout.scale(bounds.width)
         shift = BarLayout.shift(x: convert(event.locationInWindow, from: nil).x / scale, width: bounds.width / scale, split: split)
         guard let point = point(event) else { return }
-        if engine.touchAllowed { engine.touch("down", at: point); engine.onClick?() } else { carryOut(x: point.x) }
+        if engine.forwardsTouches { engine.touch("down", at: point); engine.onClick?() } else { carryOut(x: point.x) }
     }
-    override func mouseDragged(with event: NSEvent) { if engine.touchAllowed, let point = point(event) { engine.touch("drag", at: point) } }
-    override func mouseUp(with event: NSEvent) { if engine.touchAllowed, let point = point(event) { engine.touch("up", at: point) } }
+    override func mouseDragged(with event: NSEvent) { if engine.forwardsTouches, let point = point(event) { engine.touch("drag", at: point) } }
+    override func mouseUp(with event: NSEvent) { if engine.forwardsTouches, let point = point(event) { engine.touch("up", at: point) } }
 
     private func point(_ event: NSEvent) -> CGPoint? {
         guard let shift else { return nil }
@@ -53,7 +53,7 @@ final class BarView: NSView {
 
     /// A short tap, for the checks in --snapshot.
     func tap(x: CGFloat) {
-        guard engine.touchAllowed else { return carryOut(x: x) }
+        guard engine.forwardsTouches else { return carryOut(x: x) }
         engine.touch("down", at: CGPoint(x: x, y: 15))
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [engine] in engine.touch("up", at: CGPoint(x: x, y: 15)) }
     }

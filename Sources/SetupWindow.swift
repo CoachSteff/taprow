@@ -12,13 +12,16 @@ final class SetupModel: ObservableObject {
     @Published var touchAllowed: Bool
     @Published var tapped = false
     @Published var asked = false
+    @Published var mode: TouchMode { didSet { choose(mode) } }
 
     var askScreen = {}
     var askTouch = {}
     var finish = {}
+    var choose: (TouchMode) -> Void = { _ in }
 
-    init(step: Step, screenAllowed: Bool, touchAllowed: Bool) {
+    init(step: Step, screenAllowed: Bool, touchAllowed: Bool, mode: TouchMode = .everyButton) {
         self.step = step
+        self.mode = mode
         self.screenAllowed = screenAllowed
         self.touchAllowed = touchAllowed
     }
@@ -115,34 +118,53 @@ struct SetupView: View {
                 Text("You can change this later from the menu bar.").foregroundStyle(.secondary)
             }
             card("The essentials", "Brightness, volume, mute and Siri. The other buttons are there to look at.",
-                 "No extra access", "checkmark.shield.fill", .green)
+                 model.touchAllowed ? "Taprow Touch gets no touches" : "No extra access", "checkmark.shield.fill", .green,
+                 chosen: model.touchAllowed ? model.mode == .essentials : nil) { model.mode = .essentials }
             card("Every button", "Also esc, emoji, typing suggestions and the buttons of your apps.",
-                 "Full access to your Mac", "exclamationmark.triangle.fill", .orange)
-            Text("macOS only lets an app press these buttons if it may control your whole Mac and reach all your data. Taprow gives that access to a tiny helper that only passes on your touches.")
+                 model.touchAllowed ? "Uses the full access you gave" : "Full access to your Mac", "exclamationmark.triangle.fill", .orange,
+                 chosen: model.touchAllowed ? model.mode == .everyButton : nil) { model.mode = .everyButton }
+            Text(model.touchAllowed
+                 ? "Taprow Touch keeps its access either way. Only System Settings can take it back: remove Taprow Touch from System & App Protection Override."
+                 : "macOS only lets an app press these buttons if it may control your whole Mac and reach all your data. Taprow gives that access to a tiny helper that only passes on your touches.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if model.touchAllowed {
-                Label("Every button already works", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                 main("Continue") { model.step = .done }
             } else if !TouchHelper.possible {
                 Text("This build has no developer certificate, so it only offers the essentials.").font(.callout).multilineTextAlignment(.center)
                 main("Use the Essentials") { model.step = .done }
             } else {
                 main("Use the Essentials") { model.step = .done }
-                link("Make every button work…") { model.step = .helper }
+                link("Make every button work…") { model.mode = .everyButton; model.step = .helper }
             }
         }
     }
 
-    private func card(_ title: String, _ text: String, _ access: String, _ symbol: String, _ color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.headline)
-            Text(text).fixedSize(horizontal: false, vertical: true)
-            Label { Text(access) } icon: { Image(systemName: symbol).foregroundStyle(color) }.font(.callout.weight(.medium))
+    /// With `chosen` set the card is one of two options to pick from; nil shows it as information.
+    @ViewBuilder
+    private func card(_ title: String, _ text: String, _ access: String, _ symbol: String, _ color: Color,
+                      chosen: Bool? = nil, pick: @escaping () -> Void = {}) -> some View {
+        let content = HStack(alignment: .top, spacing: 12) {
+            if let chosen {
+                Image(systemName: chosen ? "largecircle.fill.circle" : "circle").font(.title2)
+                    .foregroundStyle(chosen ? Color.accentColor : .secondary)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.headline)
+                Text(text).fixedSize(horizontal: false, vertical: true)
+                Label { Text(access) } icon: { Image(systemName: symbol).foregroundStyle(color) }.font(.callout.weight(.medium))
+            }
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 12).fill(.quaternary.opacity(0.5)))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor, lineWidth: chosen == true ? 2 : 0))
+        if let chosen {
+            Button(action: pick) { content.contentShape(Rectangle()) }.buttonStyle(.plain)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+        } else {
+            content
+        }
     }
 
     // MARK: 3. The helper
@@ -194,7 +216,7 @@ struct SetupView: View {
                    model.tapped ? "Taprow lives in your menu bar. Hide your Dock and the bar moves to the very bottom."
                    : "Click the volume button on the bar at the bottom of your screen.")
             status(model.tapped, model.tapped ? "Your click arrived" : "Waiting for your click",
-                   model.touchAllowed ? "Every button works." : (TouchHelper.possible ? "Brightness, volume, mute and Siri work. For the rest, choose Set Up Taprow… in the menu bar." : "Brightness, volume, mute and Siri work."))
+                   model.touchAllowed && model.mode == .everyButton ? "Every button works." : (TouchHelper.possible ? "Brightness, volume, mute and Siri work. For the rest, choose Set Up Taprow… in the menu bar." : "Brightness, volume, mute and Siri work."))
             Toggle("Open Taprow when I log in", isOn: $login)
                 .onChange(of: login) { _, on in
                     do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
