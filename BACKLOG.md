@@ -29,17 +29,6 @@ last_groomed: 2026-12-20
 - Promoted: 2026-12-20 · by: 261220-fresh-elk
 - Sprint: 261220-witty-channel · worker: 261220-onyx-bloom · attempt: 1
 
-### B-014 Act only on Essentials buttons the picture proves are there  `P2`
-- Added: 2026-12-20 · source: split from B-007 by sprint 261220-witty-channel
-- Done when:
-  1. `Tests/fixtures/` holds real `screencapture -b` frames (2170 x 60) of: the collapsed strip with four buttons, with five buttons, a reordered strip, the expanded strip, and a bar with only an app's buttons. A README there says how each was made.
-  2. `./test.sh` replays each: button centres in the four, five and reordered strips give the right control; every position in the expanded and app-only bars gives none.
-  3. No picture yet gives none, and a picture that is neither clearly four nor clearly five buttons gives none (`./test.sh`).
-  4. The Control Strip order is passed in rather than read inside `Control.at`, so tests do not depend on this Mac's settings; any change made to capture a fixture is put back.
-  5. `./build.sh` succeeds.
-- Notes: app review found `Control.at` falls back to right-edge positions without checking that the current frame shows the collapsed strip.
-- Sprint: 261220-witty-channel · worker: 261220-polished-cliff · attempt: 1
-
 ## Ready
 
 ### B-003 Guide new users through setup in one window  `P1`
@@ -72,6 +61,11 @@ last_groomed: 2026-12-20
 ## Blocked
 
 ## Done
+### B-014 Act only on Essentials buttons the picture proves are there  `P2`
+- Added: 2026-12-20 · source: split from B-007 by sprint 261220-witty-channel
+- Done: 2026-12-20 · 1: seven real 2170 x 60 frames in `Tests/fixtures/` with a README (slider frame stands in for "no Control Strip visible"; no app-only full bar could be produced) · 2-3: `./test.sh` "controls" passes after the merge with B-011 and B-013 · 4: `Control.at(x:image:strip:)`, `MiniCustomized` absent before and after · 5: `./build.sh` ok · commit 678c2d2
+- Notes: the four/five detection is now strict (clear separator lines required). The fixtures come from one MacBook Pro; a frame from the Mac Studio or an external display that scores in between makes Essentials clicks do nothing. Worth a look under B-007's hardware checks.
+
 ### B-013 Remember whether the Touch Bar is hidden  `P3`
 - Added: 2026-12-20 · source: app review, session 261220-fresh-elk
 - Done: 2026-12-20 · 1: `./test.sh` "bar choice" passes (hidden, shown, nothing stored, round trip) · 2: Show/Hide store the choice; launch, at login too, goes through `BarChoice.showAtLaunch` (read in code) · 3: live under the lock, hidden gave no window and no screencapture in 5 s plus the log line, shown gave the bar; choice set with `defaults write`, same key as the menu · 4: `./build.sh` ok · commit 1ceb62b

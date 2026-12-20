@@ -11,6 +11,7 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 ### Fixed
 
 - A bar you hid stays hidden after a restart or a login, and takes no pictures while hidden (B-013)
+- In the essentials, a click does something only when the bar clearly shows the button under it; on the full Control Strip or a slider it no longer triggers a hidden one (B-014)
 
 ## [0.1.0] - 2026-12-20
 
