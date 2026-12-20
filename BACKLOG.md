@@ -6,6 +6,32 @@ last_groomed: 2026-12-20
 ---
 
 ## Doing
+### B-015 Put the bar at the screen edge when the Dock is always shown  `P2`
+- Added: 2026-12-20 · source: Steff (screenshot: bar sits above a visible Dock)
+- Done when:
+  1. With "Automatically hide and show the Dock" off and the Dock at the bottom, one click on a Taprow menu item turns auto-hide on (`defaults read com.apple.dock autohide` gives 1) and the bar's bottom edge is the screen's bottom edge; checked live under the lock, no System Settings opened.
+  2. Unticking, quitting, and the next launch after `kill -9` each put back the value the user had (stored before the change); `defaults read com.apple.dock autohide` matches it. When auto-hide was already on, Taprow never writes the setting.
+  3. When the Automation request is refused, the item stays unticked, the bar stays above the Dock and the log says why (read in code).
+  4. `./test.sh` passes with cases for the placement rule in `BarLayout.strip` (hidden Dock gives the screen edge) and for the restore decision (original stored, restore after a crash, nothing written when already on), in a file outside main.swift.
+- Cause: `BarLayout.strip` (Sources/BarLayout.swift:10) starts the bar at `visibleFrame.minY`, the top of a visible Dock, by design (B-008). macOS pins the Dock to the screen edge and gives apps no way to reserve space below it, so the bar cannot go underneath a visible Dock.
+- Proposal: a menu item "Hide the Dock while Taprow shows" that turns on Dock auto-hide through System Events (`set autohide of dock preferences to true`, one Automation prompt) and puts it back on quit or untick. A hidden Dock already slides over the bar (window level just below the Dock).
+- Decided: 2026-12-20, Steff accepts that Taprow changes the Dock setting, opt-in and restored.
+- Started: 2026-12-20
+- Sprint: 261220-airy-sequoia · worker: 261220-silent-stag · attempt: 1
+
+### B-016 Centre the app's buttons in the space left of the Control Strip  `P2`
+- Added: 2026-12-20 · source: Steff (screenshot: typing suggestions sit left, empty middle)
+- Done when:
+  1. On a screen wider than the bar with the collapsed Control Strip, the app part (right of esc, left of the split) is drawn centred between esc and the Control Strip: a test asserts the gap left and right of it differs by at most 1 point; esc starts at the left edge and the Control Strip ends at the right edge.
+  2. Every x in a drawn part maps back through `shift` to the same picture point it was drawn from (test over the esc, app and Control Strip parts at two screen widths); the gaps give nil.
+  3. Without a split (slider or full Control Strip open) and on a screen no wider than the bar, `drawn` and `shift` return what they return today (test).
+  4. Live in TextEdit, under the lock: a `--snapshot` shows the typing suggestions centred, and a click on a suggestion inserts that word.
+  5. `./test.sh` and `./build.sh` pass.
+- Cause: the picture is Apple's own 1085-point bar. `BarLayout.drawn` and `shift` keep the left part where Apple drew it and move only the Control Strip to the right edge, so all extra screen width becomes an empty gap in the middle.
+- Promoted: 2026-12-20 · by: 261220-polished-birch
+- Started: 2026-12-20
+- Sprint: 261220-airy-sequoia · worker: 261220-apt-storm · attempt: 1
+
 
 ## Ready
 
@@ -30,29 +56,6 @@ last_groomed: 2026-12-20
   2. The bar follows when screens are added, removed or resized.
 - Progress: 2026-12-20, the bar spans the screen at its own height, right above a visible Dock. macOS keeps the Dock at the screen edge, so nothing can go below a visible one.
 
-### B-015 Put the bar at the screen edge when the Dock is always shown  `P2`
-- Added: 2026-12-20 · source: Steff (screenshot: bar sits above a visible Dock)
-- Done when:
-  1. With "Automatically hide and show the Dock" off and the Dock at the bottom, one click on a Taprow menu item turns auto-hide on (`defaults read com.apple.dock autohide` gives 1) and the bar's bottom edge is the screen's bottom edge; checked live under the lock, no System Settings opened.
-  2. Unticking, quitting, and the next launch after `kill -9` each put back the value the user had (stored before the change); `defaults read com.apple.dock autohide` matches it. When auto-hide was already on, Taprow never writes the setting.
-  3. When the Automation request is refused, the item stays unticked, the bar stays above the Dock and the log says why (read in code).
-  4. `./test.sh` passes with cases for the placement rule in `BarLayout.strip` (hidden Dock gives the screen edge) and for the restore decision (original stored, restore after a crash, nothing written when already on), in a file outside main.swift.
-- Cause: `BarLayout.strip` (Sources/BarLayout.swift:10) starts the bar at `visibleFrame.minY`, the top of a visible Dock, by design (B-008). macOS pins the Dock to the screen edge and gives apps no way to reserve space below it, so the bar cannot go underneath a visible Dock.
-- Proposal: a menu item "Hide the Dock while Taprow shows" that turns on Dock auto-hide through System Events (`set autohide of dock preferences to true`, one Automation prompt) and puts it back on quit or untick. A hidden Dock already slides over the bar (window level just below the Dock).
-- Decided: 2026-12-20, Steff accepts that Taprow changes the Dock setting, opt-in and restored.
-
-
-### B-016 Centre the app's buttons in the space left of the Control Strip  `P2`
-- Added: 2026-12-20 · source: Steff (screenshot: typing suggestions sit left, empty middle)
-- Done when:
-  1. On a screen wider than the bar with the collapsed Control Strip, the app part (right of esc, left of the split) is drawn centred between esc and the Control Strip: a test asserts the gap left and right of it differs by at most 1 point; esc starts at the left edge and the Control Strip ends at the right edge.
-  2. Every x in a drawn part maps back through `shift` to the same picture point it was drawn from (test over the esc, app and Control Strip parts at two screen widths); the gaps give nil.
-  3. Without a split (slider or full Control Strip open) and on a screen no wider than the bar, `drawn` and `shift` return what they return today (test).
-  4. Live in TextEdit, under the lock: a `--snapshot` shows the typing suggestions centred, and a click on a suggestion inserts that word.
-  5. `./test.sh` and `./build.sh` pass.
-- Cause: the picture is Apple's own 1085-point bar. `BarLayout.drawn` and `shift` keep the left part where Apple drew it and move only the Control Strip to the right edge, so all extra screen width becomes an empty gap in the middle.
-- Promoted: 2026-12-20 · by: 261220-polished-birch
-
 ### B-017 Give Taprow a Settings window in the Dayshade style  `P2`
 - Added: 2026-12-20 · source: Steff, reference: CoachSteff/dayshade `Sources/SettingsView.swift`
 - Done when:
@@ -70,6 +73,7 @@ last_groomed: 2026-12-20
 - Route 1, Control Strip: System Settings shows "Customize Control Strip" only on Touch Bar hardware, but the choice lives in `com.apple.controlstrip` (`MiniCustomized`, `FullCustomized`), which Taprow already reads. Taprow could edit it in its own Settings (B-017) and restart ControlStrip. Essentials only knows the four default buttons, so other buttons need Taprow Touch.
 - Route 2, app buttons: "View > Customize Touch Bar…" in apps such as Safari and Mail opens a palette whose items are dragged onto the bar. Untested whether a drag onto Taprow's on-screen bar reaches the simulated Touch Bar.
 - Checked: 2026-12-20, not tried on this Mac yet.
+- Investigation: sprint 261220-airy-sequoia · worker: 261220-warm-granite · attempt: 1
 
 ### B-009 Test on older macOS versions  `P2`
 - Added: 2026-12-20 · source: session, README
