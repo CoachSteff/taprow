@@ -23,7 +23,7 @@ final class BarView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var mouseDownCanMoveWindow: Bool { false }
     override func mouseDown(with event: NSEvent) {
-        if engine.touchAllowed { engine.touch("down", at: point(event)) } else { carryOut(x: point(event).x) }
+        if engine.touchAllowed { engine.touch("down", at: point(event)); engine.onClick?() } else { carryOut(x: point(event).x) }
     }
     override func mouseDragged(with event: NSEvent) { if engine.touchAllowed { engine.touch("drag", at: point(event)) } }
     override func mouseUp(with event: NSEvent) { if engine.touchAllowed { engine.touch("up", at: point(event)) } }
@@ -53,6 +53,7 @@ final class BarView: NSView {
         case nil:
             return
         }
+        engine.onClick?()
         engine.poke()
     }
 
@@ -71,7 +72,7 @@ final class BarPanel: NSPanel {
     static let edge = CGSize(width: 14, height: 7)
     private let barSize: CGSize
 
-    init(engine: TouchBarEngine, needsPermission: Bool, target: AnyObject, allow: Selector) {
+    init(engine: TouchBarEngine) {
         barSize = engine.size
         super.init(contentRect: CGRect(origin: .zero, size: engine.size),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -91,22 +92,7 @@ final class BarPanel: NSPanel {
         body.layer?.borderColor = NSColor(white: 1, alpha: 0.14).cgColor
         contentView = body
 
-        let inner: NSView
-        if needsPermission {
-            let text = NSTextField(labelWithString: "Taprow needs Screen Recording permission to show the Touch Bar. It only looks at the bar, never at your screen.")
-            text.textColor = .white
-            let button = NSButton(title: "Allow…", target: target, action: allow)
-            button.appearance = NSAppearance(named: .darkAqua)
-            let row = NSStackView(views: [text, button])
-            row.spacing = 14
-            inner = NSView()
-            row.translatesAutoresizingMaskIntoConstraints = false
-            inner.addSubview(row)
-            NSLayoutConstraint.activate([row.centerXAnchor.constraint(equalTo: inner.centerXAnchor),
-                                         row.centerYAnchor.constraint(equalTo: inner.centerYAnchor)])
-        } else {
-            inner = BarView(engine: engine)
-        }
+        let inner = BarView(engine: engine)
         inner.autoresizingMask = [.width, .height]
         body.addSubview(inner)
         fit()

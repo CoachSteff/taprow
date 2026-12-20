@@ -23,6 +23,7 @@ cat > "$TOUCH/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>Taprow Touch</string>
   <key>CFBundleIdentifier</key><string>io.github.coachsteff.taprow.touch</string>
   <key>CFBundleExecutable</key><string>Taprow Touch</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
@@ -40,6 +41,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>Taprow</string>
   <key>CFBundleIdentifier</key><string>io.github.coachsteff.taprow</string>
   <key>CFBundleExecutable</key><string>Taprow</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
@@ -49,6 +51,19 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+
+icon() { # source png, destination folder
+  local set="build/AppIcon.iconset" s
+  rm -rf "$set" && mkdir -p "$set" "$2"
+  for s in 16 32 128 256 512; do
+    sips -z $s $s "$1" --out "$set/icon_${s}x${s}.png" >/dev/null
+    sips -z $((s*2)) $((s*2)) "$1" --out "$set/icon_${s}x${s}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$set" -o "$2/AppIcon.icns"
+  rm -rf "$set"
+}
+icon Resources/icon-1024.png "$APP/Contents/Resources"
+icon Resources/icon-touch-1024.png "$TOUCH/Contents/Resources"
 
 # A real identity keeps the privacy permissions across rebuilds; ad hoc signing loses them.
 # Only use a certificate Apple confirms is good: macOS treats an app signed with a revoked one as malware.

@@ -10,11 +10,12 @@ final class TouchHelper {
 
     var running: Bool { toHelper != nil }
 
-    func start() {
-        guard !running else { return }
+    /// Starts the helper and returns its process and our ends of the two pipes.
+    private func launch(_ extra: [String] = []) -> (pid: pid_t, input: Int32, output: Int32)? {
         let path = Bundle.main.bundlePath + "/Contents/Helpers/Taprow Touch.app/Contents/MacOS/Taprow Touch"
         var input: [Int32] = [0, 0], output: [Int32] = [0, 0]
-        guard pipe(&input) == 0, pipe(&output) == 0 else { return }
+        guard pipe(&input) == 0 else { return nil }
+        guard pipe(&output) == 0 else { input.forEach { close($0) }; return nil }
         var attributes: posix_spawnattr_t?, actions: posix_spawn_file_actions_t?
         posix_spawnattr_init(&attributes)
         posix_spawn_file_actions_init(&actions)
@@ -25,18 +26,37 @@ final class TouchHelper {
         posix_spawn_file_actions_addinherit_np(&actions, 2)
         // Without this macOS counts the helper as part of Taprow, and Taprow itself would need the access.
         typealias Disclaim = @convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, Int32) -> Int32
-        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_spawnattrs_setdisclaim"),
-              unsafeBitCast(symbol, to: Disclaim.self)(&attributes, 1) == 0 else { log.error("cannot separate the helper"); return }
         var pid: pid_t = 0
-        var arguments: [UnsafeMutablePointer<CChar>?] = [strdup(path), nil]
-        defer { free(arguments[0]) }
-        let result = posix_spawn(&pid, path, &actions, &attributes, &arguments, nil)
+        var result: Int32 = -1
+        if let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_spawnattrs_setdisclaim"),
+           unsafeBitCast(symbol, to: Disclaim.self)(&attributes, 1) == 0 {
+            var arguments: [UnsafeMutablePointer<CChar>?] = ([path] + extra).map { strdup($0) } + [nil]
+            defer { arguments.forEach { free($0) } }
+            result = posix_spawn(&pid, path, &actions, &attributes, &arguments, nil)
+        }
         close(input[0])
         close(output[1])
-        guard result == 0 else { log.error("helper did not start: \(result)"); close(input[1]); close(output[0]); return }
-        _ = fcntl(input[1], F_SETNOSIGPIPE, 1)
-        toHelper = FileHandle(fileDescriptor: input[1], closeOnDealloc: true)
-        let from = FileHandle(fileDescriptor: output[0], closeOnDealloc: true)
+        guard result == 0 else { log.error("helper did not start: \(result)"); close(input[1]); close(output[0]); return nil }
+        return (pid, input[1], output[0])
+    }
+
+    /// Asks a fresh copy of the helper whether it has access: a running one keeps its first answer.
+    func probe(_ answer: @escaping (Bool) -> Void) {
+        guard let copy = launch(["check"]) else { answer(false); return }
+        DispatchQueue.global().async {
+            let said = FileHandle(fileDescriptor: copy.output, closeOnDealloc: true).readDataToEndOfFile()
+            close(copy.input)
+            var status: Int32 = 0
+            waitpid(copy.pid, &status, 0)
+            DispatchQueue.main.async { answer(String(decoding: said, as: UTF8.self).hasPrefix("allowed 1")) }
+        }
+    }
+
+    func start() {
+        guard !running, let (pid, input, output) = launch() else { return }
+        _ = fcntl(input, F_SETNOSIGPIPE, 1)
+        toHelper = FileHandle(fileDescriptor: input, closeOnDealloc: true)
+        let from = FileHandle(fileDescriptor: output, closeOnDealloc: true)
         fromHelper = from
         from.readabilityHandler = { [weak self] handle in
             let data = handle.availableData

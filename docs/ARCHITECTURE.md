@@ -7,7 +7,9 @@
 | `Sources/TouchBarEngine.swift` | Captures the picture, sends touches to the helper |
 | `Sources/Controls.swift` | Brightness, volume, mute and Siri, done by Taprow itself, and the slider |
 | `Sources/BarPanel.swift` | The floating strip and the view that shows the picture and handles clicks |
-| `Sources/main.swift` | Menu bar item, permissions, login item, clean shutdown |
+| `Sources/SetupWindow.swift` | The setup window and its four steps |
+| `Sources/main.swift` | Menu bar item, setup, permissions, login item, clean shutdown, checks |
+| `Resources/draw-icons.swift` | Draws both icons |
 
 ## What was learned about the engine (macOS 27.3, M5 Pro, no physical Touch Bar)
 
@@ -18,6 +20,13 @@
 - **No touches without full trust.** `DFRTouchBarSimulatorPostEventWithMouseActivity` works only with `kTCCServicePostEvent`, which belongs to Accessibility. macOS 27.3 calls that "System & App Protection Override" and it opens all data on the Mac. The new per-app variants (`…PerTarget`) need a target app; `TouchBarServer` passes none, so they don't apply (read from its code, not tried).
 - Until the helper has that access, Taprow carries out the four default Control Strip buttons itself: CoreAudio for sound, `DisplayServices` for the built-in display, and opening Siri. It finds them by position, 72 points each from the right edge, following the user's own order in `com.apple.controlstrip`.
 - The bar measures 1085 × 30 points, 2170 × 60 pixels.
+
+## Setup
+
+- macOS gives a running program the same answer about a permission for as long as it lives. So while the setup window waits, Taprow asks a fresh copy every 1.5 seconds: itself with `--probe-screen`, the helper with `check`. New access for the helper restarts the helper, not Taprow.
+- The step is remembered, because macOS may offer to quit and reopen Taprow halfway.
+- The limited version is the default. Full access is a separate choice that says what it opens.
+- The window moves to the left edge while System Settings is open, so it doesn't cover the macOS warning.
 
 ## Pace
 
@@ -31,10 +40,16 @@ Quit Taprow first, then:
 open -W ~/Applications/Taprow.app --args --snapshot /tmp/bar.png --tap 905 --selftest
 ```
 
-This saves the strip with the volume slider open, logs the idle processor use and quits. `--tap x` clicks at x (0 to 1085; 833 brightness, 905 volume, 977 mute, 1049 Siri). `--selftest` changes mute, volume and brightness for an instant and puts them back. Start it with `open`, so macOS applies Taprow's own permission. Read the log with:
+This saves the strip with the volume slider open, logs the idle processor use and quits. `--tap x` clicks at x (0 to 1085; 833 brightness, 905 volume, 977 mute, 1049 Siri). `--selftest` changes mute, volume and brightness for an instant and puts them back. It also asks fresh copies of both programs for their permissions. Start it with `open`, so macOS applies Taprow's own permission. Read the log with:
 
 ```bash
 /usr/bin/log show --last 5m --predicate 'subsystem == "io.github.coachsteff.taprow"'
+```
+
+To see every setup screen, light and dark, without touching a permission (the folder must exist):
+
+```bash
+build/Taprow.app/Contents/MacOS/Taprow --render-setup /tmp/setup
 ```
 
 ## The helper

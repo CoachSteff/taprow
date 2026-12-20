@@ -1,14 +1,29 @@
 import AppKit
 import ServiceManagement
+import SwiftUI
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+// macOS tells a running program about a permission once and then repeats that answer. A fresh copy
+// gets the current one, so Taprow starts itself with this argument to ask.
+if CommandLine.arguments.contains("--probe-screen") {
+    exit(CGPreflightScreenCaptureAccess() ? 0 : 1)
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
     private let engine = TouchBarEngine()
     private var panel: BarPanel?
     private var statusItem: NSStatusItem!
     private var termination: DispatchSourceSignal?
-    private let allowed = CGPreflightScreenCaptureAccess()
+    private var allowed = CGPreflightScreenCaptureAccess()
+    private var setup: SetupWindow?
+    private var model: SetupModel?
+    private var poll: Timer?
+    private var probing = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if let i = CommandLine.arguments.firstIndex(of: "--render-setup"), CommandLine.arguments.count > i + 1 {
+            renderSetup(to: CommandLine.arguments[i + 1])
+            return
+        }
         // Quit cleanly on a plain `kill` too, so the Touch Bar engine is always switched off again.
         signal(SIGTERM, SIG_IGN)
         termination = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
@@ -30,8 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         log.notice("launched, screen recording allowed: \(self.allowed)")
-        panel = BarPanel(engine: engine, needsPermission: !allowed, target: self, allow: #selector(allow))
-        show()
+        panel = BarPanel(engine: engine)
+        engine.onClick = { [weak self] in self?.model?.tapped = true }
+        if allowed { show() }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             self?.panel?.fit()
         }
@@ -41,10 +57,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), CommandLine.arguments.count > i + 1 {
             snapshot(to: CommandLine.arguments[i + 1])
+        } else if !allowed || !UserDefaults.standard.bool(forKey: "setupDone") {
+            openSetup()
         }
     }
 
     func applicationWillTerminate(_ notification: Notification) { engine?.stop() }
+
+    /// Opening Taprow again from Finder while it runs: show the way in.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        openSetup()
+        return false
+    }
+
+    // MARK: Menu
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
@@ -55,17 +81,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         add("Show Touch Bar", #selector(toggle), on: panel?.isVisible == true)
         add("Move Back Above the Dock", #selector(recenter))
-        if !allowed { add("Allow Screen Recording…", #selector(allow)) }
-        else if engine?.touchAllowed == false { add("Make Every Button Work…", #selector(allowTouch)) }
         menu.addItem(.separator())
+        add("Set Up Taprow…", #selector(openSetup))
         add("Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Taprow", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
 
     private func show() {
+        guard allowed else { openSetup(); return }
         panel?.orderFrontRegardless()
-        guard allowed else { return }
         engine?.start()
     }
 
@@ -80,33 +105,117 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func recenter() { panel?.fit(); show() }
 
-    // macOS shows its own prompt the first time only; after that the Settings page is the way in.
-    @objc private func allow() {
-        if !CGRequestScreenCaptureAccess() { openPrivacySettings("Privacy_ScreenCapture") }
+    @objc private func toggleLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
+            else { try SMAppService.mainApp.register() }
+        } catch { NSAlert(error: error).runModal() }
     }
 
-    @objc private func allowTouch() {
-        let alert = NSAlert()
-        alert.messageText = "Give “Taprow Touch” full access?"
-        alert.informativeText = "macOS only lets an app press the buttons on the Touch Bar if it may control your whole Mac and reach all your data. Only the small helper “Taprow Touch” gets that access, not Taprow itself, and it does nothing but pass on your touches.\n\nWithout it, brightness, volume, mute and Siri keep working."
-        alert.addButton(withTitle: "Continue")
-        alert.addButton(withTitle: "Cancel")
-        NSApp.activate()
-        if alert.runModal() == .alertFirstButtonReturn {
-            engine?.askForTouch()
-            openPrivacySettings("Privacy_Accessibility")
+    // MARK: Setup
+
+    @objc private func openSetup() {
+        if let setup { setup.comeBack(); return }
+        let touch = engine?.touchAllowed ?? false
+        let saved = UserDefaults.standard.string(forKey: "setupStep").flatMap(SetupModel.Step.init)
+        // macOS may have quit Taprow halfway: pick up where the user was.
+        let step: SetupModel.Step = !allowed ? .welcome
+            : UserDefaults.standard.bool(forKey: "setupDone") ? .choice
+            : saved == .helper ? .helper : .welcome
+        let model = SetupModel(step: step, screenAllowed: allowed, touchAllowed: touch)
+        model.askScreen = { [weak self] in
+            self?.setup?.stepAside()
+            // macOS shows its own prompt the first time only; after that the Settings page is the way in.
+            if !CGRequestScreenCaptureAccess() { self?.openPrivacySettings("Privacy_ScreenCapture") }
         }
+        model.askTouch = { [weak self] in
+            self?.setup?.stepAside()
+            self?.engine?.askForTouch()
+            self?.openPrivacySettings("Privacy_Accessibility")
+        }
+        model.finish = { [weak self] in self?.setup?.close() }
+        self.model = model
+        let window = SetupWindow(model: model)
+        window.delegate = self
+        setup = window
+        window.comeBack()
+        poll = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.checkPermissions() }
+        checkPermissions()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        poll?.invalidate()
+        poll = nil
+        setup = nil
+        model = nil
+        if allowed { UserDefaults.standard.set(true, forKey: "setupDone") }
+    }
+
+    private func checkPermissions() {
+        guard let model, !probing else { return }
+        if !allowed {
+            probing = true
+            probeScreen { [weak self] yes in
+                self?.probing = false
+                guard yes, let self else { return }
+                log.notice("screen recording allowed without a restart")
+                self.allowed = true
+                self.model?.screenAllowed = true
+                self.model?.asked = false
+                self.show()
+                self.setup?.comeBack()
+            }
+        } else if engine?.touchAllowed == true {
+            if !model.touchAllowed { model.touchAllowed = true }
+            if model.step == .helper { model.asked = false; model.step = .done; setup?.comeBack() }
+        } else if model.step == .helper {
+            probing = true
+            engine?.recheckTouch { [weak self] in self?.probing = false }
+        }
+    }
+
+    private func probeScreen(_ answer: @escaping (Bool) -> Void) {
+        let probe = Process()
+        probe.executableURL = Bundle.main.executableURL
+        probe.arguments = ["--probe-screen"]
+        probe.terminationHandler = { process in
+            let yes = process.terminationStatus == 0
+            DispatchQueue.main.async { answer(yes) }
+        }
+        do { try probe.run() } catch { answer(false) }
     }
 
     private func openPrivacySettings(_ pane: String) {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
     }
 
-    @objc private func toggleLogin() {
-        do {
-            if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
-            else { try SMAppService.mainApp.register() }
-        } catch { NSAlert(error: error).runModal() }
+    // MARK: Checks
+
+    /// Draws every setup screen to PNGs, light and dark, without touching any permission.
+    private func renderSetup(to folder: String) {
+        let states: [(String, SetupModel.Step, Bool, Bool, Bool, Bool)] = [
+            ("1-welcome", .welcome, false, false, false, false), ("2-waiting", .welcome, false, false, true, false),
+            ("3-allowed", .welcome, true, false, false, false), ("4-choice", .choice, true, false, false, false),
+            ("5-helper", .helper, true, false, true, false), ("6-try", .done, true, false, false, false),
+            ("7-done", .done, true, true, false, true), ("8-choice-full", .choice, true, true, false, false)]
+        let saved = UserDefaults.standard.string(forKey: "setupStep")
+        for (name, step, screen, touch, asked, tapped) in states {
+            for dark in [false, true] {
+                let model = SetupModel(step: step, screenAllowed: screen, touchAllowed: touch)
+                model.asked = asked
+                model.tapped = tapped
+                let window = SetupWindow(model: model)
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                guard let view = window.contentView else { continue }
+                view.layoutSubtreeIfNeeded()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+                guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
+                view.cacheDisplay(in: view.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/\(name)-\(dark ? "dark" : "light").png"))
+            }
+        }
+        UserDefaults.standard.set(saved, forKey: "setupStep")
+        exit(0)
     }
 
     /// Saves the strip to a PNG, logs the idle processor use and quits. Optional "--tap x" first
@@ -122,6 +231,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         if args.contains("--selftest") {
+            probeScreen { log.notice("fresh copy of Taprow: screen recording \($0)") }
+            engine?.probeTouch { log.notice("fresh copy of Taprow Touch: access \($0)") }
             if let was = Sound.muted { Sound.muted = !was; let now = Sound.muted; Sound.muted = was
                 log.notice("mute: \(was) -> \(now.map(String.init) ?? "none", privacy: .public) -> \(Sound.muted.map(String.init) ?? "none", privacy: .public)") }
             if let was = Sound.volume { Sound.volume = max(0, was - 0.1); let now = Sound.volume ?? -1; Sound.volume = was

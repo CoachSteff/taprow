@@ -28,6 +28,7 @@ final class TouchBarEngine {
     let size: CGSize
     private(set) var captures = 0
     var onFrame: ((CGImage) -> Void)?
+    var onClick: (() -> Void)?
 
     init?() {
         dlopen("/System/Library/PrivateFrameworks/DFRFoundation.framework/DFRFoundation", RTLD_NOW)
@@ -56,7 +57,19 @@ final class TouchBarEngine {
     }
 
     var touchAllowed: Bool { helper.allowed }
+    func probeTouch(_ answer: @escaping (Bool) -> Void) { helper.probe(answer) }
     func askForTouch() { helper.send("ask") }
+
+    /// Looks whether the helper was given access since it started, and if so restarts it to use it.
+    func recheckTouch(_ finished: @escaping () -> Void) {
+        helper.probe { [helper] yes in
+            if yes, helper.running, !helper.allowed {
+                helper.stop()
+                helper.start()
+            }
+            finished()
+        }
+    }
 
     /// kind is "down", "drag" or "up"; the point is in bar points.
     func touch(_ kind: String, at point: CGPoint) {

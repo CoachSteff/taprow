@@ -33,6 +33,13 @@ func checkParent() {
 }
 checkParent()
 
+// "check": say whether the access is there and stop. macOS gives a running program the same answer
+// for as long as it lives, so Taprow asks a fresh copy.
+if CommandLine.arguments.dropFirst().first == "check" {
+    print("allowed \(CGPreflightPostEventAccess() ? 1 : 0)")
+    exit(0)
+}
+
 typealias CreateSimulator = @convention(c) (Int, CFDictionary?) -> Unmanaged<AnyObject>?
 typealias Invalidate = @convention(c) (AnyObject) -> Void
 typealias PostMouse = @convention(c) (AnyObject, UInt, CGPoint) -> Void
@@ -50,12 +57,8 @@ guard let create = find("DFRTouchBarSimulatorCreate", CreateSimulator.self),
       let simulator = create(2, nil)?.takeRetainedValue()
 else { refuse("no simulated Touch Bar") }
 
-var allowed = CGPreflightPostEventAccess()
+let allowed = CGPreflightPostEventAccess()
 print("allowed \(allowed ? 1 : 0)")
-Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
-    let now = CGPreflightPostEventAccess()
-    if now != allowed { allowed = now; print("allowed \(now ? 1 : 0)") }
-}
 
 func handle(_ line: Substring) {
     if line == "ask" { if !allowed { CGRequestPostEventAccess() }; return }
