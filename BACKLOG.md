@@ -30,7 +30,7 @@ last_groomed: 2026-12-20
   5. `./test.sh` and `./build.sh` pass.
 - Promoted: 2026-12-20 · by: 261220-polished-birch
 - Started: 2026-12-20
-- Sprint: 261220-airy-sequoia · worker: 261220-brisk-chrome · attempt: 1
+- Sprint: 261220-airy-sequoia · worker: 261220-gentle-robin · attempt: 2 (attempt 1, 261220-brisk-chrome on Sonnet, failed criterion 4: renders lose selection, dark mode and accent)
 
 ## Ready
 ### B-003 Guide new users through setup in one window  `P1`
