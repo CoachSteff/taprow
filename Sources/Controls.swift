@@ -97,8 +97,12 @@ final class SliderOverlay: NSView {
         let row = NSStackView(views: [icon(low), slider, icon(high)])
         row.spacing = 12
         row.edgeInsets = NSEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
-        row.autoresizingMask = [.width, .height]
+        row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
+        NSLayoutConstraint.activate([row.leadingAnchor.constraint(equalTo: leadingAnchor),
+                                     row.trailingAnchor.constraint(equalTo: trailingAnchor),
+                                     row.topAnchor.constraint(equalTo: topAnchor),
+                                     row.bottomAnchor.constraint(equalTo: bottomAnchor)])
         stay()
     }
     required init?(coder: NSCoder) { fatalError() }
