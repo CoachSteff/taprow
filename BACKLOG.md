@@ -12,6 +12,7 @@ last_groomed: 2026-12-20
   1. With the access given to "Taprow Touch" only, esc, emoji, typing suggestions and the Control Strip react to clicks.
   2. Taprow itself is not in the System & App Protection Override list.
   3. The helper refuses to run when Taprow did not start it, and ends when Taprow ends.
+- Progress: 20 Dec 2026, with the access on, a tap on the Control Strip arrow expanded it. Esc, emoji and typing suggestions still to be tried by hand.
 
 ### B-001 Show the real Touch Bar on screen and make it clickable  `P1`
 - Added: 2026-12-20 · source: Steff
@@ -29,7 +30,8 @@ last_groomed: 2026-12-20
   2. Full access is a separate, optional choice that says honestly what it opens; without it brightness, volume, mute and Siri work.
   3. Before the macOS warning appears, the window shows which name must be on it ("Taprow Touch") and gives a way to add the helper without pasting a path.
   4. Each step ticks itself off when macOS reports the permission; the last step is a tap that visibly works.
-  5. The window can be opened again from the menu, and someone who has never seen the app completes it without help.
+  5. The helper notices new access without the user restarting Taprow. On 20 Dec 2026 the running helper never reported it; a fresh one did at once.
+  6. The window can be opened again from the menu, and someone who has never seen the app completes it without help.
 - Notes: after B-002 is proven with a real tap. Reference: how Raycast does it.
 
 ### B-004 Build a signed, notarized app that opens on any Mac  `P1`
