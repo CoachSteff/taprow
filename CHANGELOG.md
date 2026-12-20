@@ -8,6 +8,10 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 
 - People who gave Taprow Touch full access can choose the essentials again, from setup or the menu bar; the choice is remembered (B-011)
 
+### Fixed
+
+- A bar you hid stays hidden after a restart or a login, and takes no pictures while hidden (B-013)
+
 ## [0.1.0] - 2026-12-20
 
 ### Added

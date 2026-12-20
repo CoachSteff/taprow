@@ -29,17 +29,6 @@ last_groomed: 2026-12-20
 - Promoted: 2026-12-20 · by: 261220-fresh-elk
 - Sprint: 261220-witty-channel · worker: 261220-onyx-bloom · attempt: 1
 
-### B-013 Remember whether the Touch Bar is hidden  `P3`
-- Added: 2026-12-20 · source: app review, session 261220-fresh-elk
-- Done when:
-  1. The launch decision is a function outside `main.swift`, tested by `./test.sh`: hidden by choice means no panel and no capture; shown by choice means both; nothing stored yet with Screen Recording granted means shown.
-  2. Show and Hide from the menu store the choice; a launch from Open at Login goes through the same decision.
-  3. Live on this Mac: hide, quit, relaunch with `open`; no panel appears, no `screencapture` process starts within 5 seconds, and the log says the bar stayed hidden by choice. Then show, quit, relaunch: the bar appears.
-  4. `./build.sh` succeeds.
-- Notes: launch currently calls `show()` whenever capture is allowed, regardless of the previous choice.
-- Promoted: 2026-12-20 · by: 261220-fresh-elk
-- Sprint: 261220-witty-channel · worker: 261220-quick-grove · attempt: 1
-
 ### B-014 Act only on Essentials buttons the picture proves are there  `P2`
 - Added: 2026-12-20 · source: split from B-007 by sprint 261220-witty-channel
 - Done when:
@@ -83,6 +72,10 @@ last_groomed: 2026-12-20
 ## Blocked
 
 ## Done
+### B-013 Remember whether the Touch Bar is hidden  `P3`
+- Added: 2026-12-20 · source: app review, session 261220-fresh-elk
+- Done: 2026-12-20 · 1: `./test.sh` "bar choice" passes (hidden, shown, nothing stored, round trip) · 2: Show/Hide store the choice; launch, at login too, goes through `BarChoice.showAtLaunch` (read in code) · 3: live under the lock, hidden gave no window and no screencapture in 5 s plus the log line, shown gave the bar; choice set with `defaults write`, same key as the menu · 4: `./build.sh` ok · commit 1ceb62b
+
 ### B-011 Let users switch back to Essentials after enabling Taprow Touch  `P2`
 - Added: 2026-12-20 · source: app review, session 261220-fresh-elk
 - Done: 2026-12-20 · 1: setup renders the two-option choice with the System Settings sentence, light and dark (9-choice-full-essentials, 8-choice-full); menu radio items shown only with access, read in code · 2-4: `./test.sh` "touch mode" passes (routing, relaunch via fresh UserDefaults suite, back to every button without a new grant) · 5: `./build.sh` ok · commit 3237bb5
