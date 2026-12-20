@@ -21,17 +21,14 @@ enum Control: String {
     /// The strip has room for four buttons of 72 points. An app can add its own on the left, and then
     /// five share that room. Only the picture tells which: look where the thin lines between buttons are.
     static func buttonWidth(in image: CGImage?) -> CGFloat {
-        let width = 2170, height = 60 // 2 pixels per point
-        var pixels = [UInt8](repeating: 0, count: width * height)
-        guard let image, let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
-                                                 space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return 72 }
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let image else { return 72 }
+        let pixels = BarLayout.grey(image), width = Int(BarLayout.bar.width) * 2
         // Above and below the symbols, how much darker is each expected line than the button beside it?
         func lines(_ button: CGFloat) -> Int {
             let dips = (1..<Int((288 / button).rounded())).map { n -> Int in
                 let x = width - Int((CGFloat(n) * button * 2).rounded())
                 return [6, 53].reduce(0) { sum, y in
-                    func at(_ dx: Int) -> Int { Int(context.data!.load(fromByteOffset: y * width + x + dx, as: UInt8.self)) }
+                    func at(_ dx: Int) -> Int { Int(pixels[y * width + x + dx]) }
                     return sum + min(at(-12), at(12)) - (-4...4).map(at).min()!
                 }
             }
@@ -153,7 +150,7 @@ final class SliderOverlay: NSView {
 final class MessageOverlay: NSView {
     private let action: (() -> Void)?
 
-    init(_ text: String, size: CGFloat, button: String? = nil, action: (() -> Void)? = nil) {
+    init(_ text: String, button: String? = nil, action: (() -> Void)? = nil) {
         self.action = action
         super.init(frame: .zero)
         appearance = NSAppearance(named: .darkAqua)
@@ -161,12 +158,10 @@ final class MessageOverlay: NSView {
         layer?.backgroundColor = NSColor.black.cgColor
         let label = NSTextField(labelWithString: text)
         label.textColor = .white
-        label.font = .systemFont(ofSize: size)
         let row = NSStackView(views: [label])
         if let button {
             let b = BarButton(title: button, target: self, action: #selector(pressed))
             b.bezelStyle = .rounded
-            b.controlSize = .large
             row.addArrangedSubview(b)
         }
         row.spacing = 14

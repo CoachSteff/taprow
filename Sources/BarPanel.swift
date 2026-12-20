@@ -5,12 +5,15 @@ import AppKit
 final class BarView: NSView {
     private let engine: TouchBarEngine
     private var image: CGImage?
+    private var split: CGFloat?
+    private var shift: CGFloat? // of the click going on, so a drag stays in one part of the bar
 
     init(engine: TouchBarEngine) {
         self.engine = engine
         super.init(frame: CGRect(origin: .zero, size: engine.size))
         engine.onFrame = { [weak self] image in
             self?.image = image
+            self?.split = BarLayout.split(image)
             self?.needsDisplay = true
         }
     }
@@ -18,21 +21,34 @@ final class BarView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         guard let image, let context = NSGraphicsContext.current?.cgContext else { return }
+        let scale = BarLayout.scale(bounds.width), size = BarLayout.bar
         context.interpolationQuality = .high
-        context.draw(image, in: bounds)
+        context.scaleBy(x: scale, y: scale)
+        let room = bounds.width / scale - size.width
+        func part(_ from: CGFloat, _ to: CGFloat, at x: CGFloat) {
+            let pixels = CGFloat(image.width) / size.width
+            let area = CGRect(x: from * pixels, y: 0, width: (to - from) * pixels, height: CGFloat(image.height))
+            if let piece = image.cropping(to: area) { context.draw(piece, in: CGRect(x: x, y: 0, width: to - from, height: size.height)) }
+        }
+        if let split { part(0, split, at: 0) }
+        part(split ?? 0, size.width, at: room + (split ?? 0))
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var mouseDownCanMoveWindow: Bool { false }
     override func mouseDown(with event: NSEvent) {
-        if engine.touchAllowed { engine.touch("down", at: point(event)); engine.onClick?() } else { carryOut(x: point(event).x) }
+        let scale = BarLayout.scale(bounds.width)
+        shift = BarLayout.shift(x: convert(event.locationInWindow, from: nil).x / scale, width: bounds.width / scale, split: split)
+        guard let point = point(event) else { return }
+        if engine.touchAllowed { engine.touch("down", at: point); engine.onClick?() } else { carryOut(x: point.x) }
     }
-    override func mouseDragged(with event: NSEvent) { if engine.touchAllowed { engine.touch("drag", at: point(event)) } }
-    override func mouseUp(with event: NSEvent) { if engine.touchAllowed { engine.touch("up", at: point(event)) } }
+    override func mouseDragged(with event: NSEvent) { if engine.touchAllowed, let point = point(event) { engine.touch("drag", at: point) } }
+    override func mouseUp(with event: NSEvent) { if engine.touchAllowed, let point = point(event) { engine.touch("up", at: point) } }
 
-    private func point(_ event: NSEvent) -> CGPoint {
-        let p = convert(event.locationInWindow, from: nil)
-        return CGPoint(x: p.x * engine.size.width / bounds.width, y: p.y * engine.size.height / bounds.height)
+    private func point(_ event: NSEvent) -> CGPoint? {
+        guard let shift else { return nil }
+        let p = convert(event.locationInWindow, from: nil), scale = BarLayout.scale(bounds.width)
+        return CGPoint(x: min(max(p.x / scale - shift, 0), BarLayout.bar.width - 1), y: min(max(p.y / scale, 0), BarLayout.bar.height - 1))
     }
 
     /// A short tap, for the checks in --snapshot.
@@ -65,7 +81,7 @@ final class BarView: NSView {
 
     private func say(_ text: String, button: String? = nil, action: (() -> Void)? = nil) {
         subviews.forEach { $0.removeFromSuperview() }
-        let overlay = MessageOverlay(text, size: max(13, bounds.height * 0.36), button: button, action: action)
+        let overlay = MessageOverlay(text, button: button, action: action)
         overlay.frame = bounds
         overlay.autoresizingMask = [.width, .height]
         addSubview(overlay)
@@ -74,35 +90,17 @@ final class BarView: NSView {
     private func slide(_ value: Float, _ low: String, _ high: String, change: @escaping (Float) -> Void) {
         subviews.forEach { $0.removeFromSuperview() }
         let overlay = SliderOverlay(value: value, low: low, high: high, change: change)
-        overlay.frame = CGRect(x: bounds.width / 2, y: 0, width: bounds.width / 2, height: bounds.height)
-        overlay.autoresizingMask = [.width, .minXMargin]
+        let width = BarLayout.bar.width / 2 * BarLayout.scale(bounds.width)
+        overlay.frame = CGRect(x: bounds.width - width, y: 0, width: width, height: bounds.height)
+        overlay.autoresizingMask = [.minXMargin]
         addSubview(overlay)
-    }
-}
-
-/// Where the bar goes: the full width of the screen, as low as the Dock allows.
-enum BarLayout {
-    static let edge: CGFloat = 6
-
-    /// The black strip on screen, and the picture inside it.
-    static func frames(screen: CGRect, visible: CGRect, bar: CGSize) -> (strip: CGRect, picture: CGRect) {
-        // On very wide screens the bar would get too tall, so there the picture stops growing and is centred.
-        let scale = min((screen.width - 2 * edge) / bar.width, screen.height * 0.06 / bar.height)
-        let picture = CGSize(width: bar.width * scale, height: bar.height * scale)
-        // A hidden Dock can still keep a few points for itself.
-        let bottom = visible.minY - screen.minY < 10 ? screen.minY : visible.minY
-        return (CGRect(x: screen.minX, y: bottom, width: screen.width, height: picture.height + 2 * edge),
-                CGRect(x: (screen.width - picture.width) / 2, y: edge, width: picture.width, height: picture.height))
     }
 }
 
 /// Stays above every app and never takes the keyboard focus, so the bar keeps showing the
 /// buttons of the app you are working in.
 final class BarPanel: NSPanel {
-    private let barSize: CGSize
-
     init(engine: TouchBarEngine) {
-        barSize = engine.size
         super.init(contentRect: CGRect(origin: .zero, size: engine.size),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         // Just below the Dock, so a hidden Dock slides over the bar and stays usable.
@@ -125,8 +123,8 @@ final class BarPanel: NSPanel {
 
     func fit() {
         guard let screen = NSScreen.screens.first else { return }
-        let (strip, picture) = BarLayout.frames(screen: screen.frame, visible: screen.visibleFrame, bar: barSize)
+        let strip = BarLayout.strip(screen: screen.frame, visible: screen.visibleFrame)
         if frame != strip { setFrame(strip, display: true) }
-        if bar?.frame != picture { bar?.frame = picture }
+        bar?.frame = CGRect(origin: .zero, size: strip.size).insetBy(dx: BarLayout.edge.width, dy: BarLayout.edge.height)
     }
 }

@@ -9,11 +9,11 @@ last_groomed: 2026-12-20
 ### B-008 Fill the screen width and sit at the bottom  `P1`
 - Added: 2026-12-20 · source: Steff
 - Done when:
-  1. The bar spans the whole screen width and follows a change of screen.
+  1. The bar spans the whole screen width at its original height, with the app's buttons at the left and the Control Strip at the right, and follows a change of screen.
   2. It sits right above a visible Dock, and at the very bottom when the Dock is hidden or on the side.
   3. A hidden Dock slides over the bar and stays usable.
-- Progress: 20 Dec 2026, built. Ten screen and Dock layouts pass as calculations; on the MacBook Pro the bar spans the screen right above the Dock. Not yet seen: a hidden Dock sliding over the bar, and the Mac Studio screen.
-- Notes: macOS keeps the Dock at the screen edge, so nothing can go below a visible Dock. On very wide screens the picture stops growing at 6% of the screen height and is centred.
+- Progress: 20 Dec 2026, built. The first version scaled the whole bar and was too tall for Steff; now the extra width is empty space in the middle. Not yet seen: a hidden Dock sliding over the bar, and the Mac Studio screen.
+- Notes: macOS keeps the Dock at the screen edge, so nothing can go below a visible Dock. With a slider or the full strip open, the bar stays in one piece at the right.
 
 ### B-007 Make the buttons right on every Mac, and say why one does nothing  `P1`
 - Added: 2026-12-20 · source: Steff, first try on another Mac: only Siri responded
