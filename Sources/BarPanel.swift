@@ -1,5 +1,4 @@
 import AppKit
-import IOSurface
 
 /// The live picture. Clicks and drags on it become touches in the Touch Bar.
 final class BarView: NSView {
@@ -11,11 +10,10 @@ final class BarView: NSView {
         wantsLayer = true
         layer?.backgroundColor = NSColor.black.cgColor
         layer?.contentsGravity = .resizeAspect
-        engine.onFrame = { [weak self] surface in
+        engine.onFrame = { [weak self] image in
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            self?.layer?.contents = nil
-            self?.layer?.contents = surface
+            self?.layer?.contents = image
             CATransaction.commit()
         }
     }
@@ -83,6 +81,10 @@ final class BarPanel: NSPanel {
     }
 
     override var canBecomeKey: Bool { false }
+
+    var barImage: CGImage? {
+        (contentView?.subviews.first as? BarView)?.layer?.contents.map { $0 as! CGImage }
+    }
 
     /// Centres the bar just above the Dock, shrinking it on screens narrower than the bar.
     func fit() {

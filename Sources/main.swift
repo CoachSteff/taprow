@@ -35,6 +35,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             self?.panel?.fit()
         }
+        // Another app in front means other buttons.
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.engine?.poke()
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), CommandLine.arguments.count > i + 1 {
             snapshot(to: CommandLine.arguments[i + 1])
         }
@@ -98,13 +102,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } catch { NSAlert(error: error).runModal() }
     }
 
-    /// Draws icebar's own panel to a PNG and quits: a layout check without screen recording.
+    /// Saves what the bar shows to a PNG and quits: the live Touch Bar, or the permission notice without it.
     private func snapshot(to path: String) {
-        guard let view = panel?.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { exit(1) }
-        view.layoutSubtreeIfNeeded()
-        view.cacheDisplay(in: view.bounds, to: rep)
-        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
-        NSApp.terminate(nil)
+        func save(_ rep: NSBitmapImageRep?) {
+            try? rep?.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+        }
+        guard allowed else {
+            if let view = panel?.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                view.layoutSubtreeIfNeeded()
+                view.cacheDisplay(in: view.bounds, to: rep)
+                save(rep)
+            }
+            NSApp.terminate(nil)
+            return
+        }
+        // Optional "--tap x": touch the bar at x (0 to 1085) first, to check that clicks arrive.
+        let tap = CommandLine.arguments.firstIndex(of: "--tap").flatMap { i in
+            CommandLine.arguments.count > i + 1 ? Double(CommandLine.arguments[i + 1]) : nil
+        }
+        func after(_ seconds: Double, _ work: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work) }
+        func cpu() -> Double {
+            [RUSAGE_SELF, RUSAGE_CHILDREN].reduce(0) { sum, who in
+                var u = rusage()
+                getrusage(who, &u)
+                return sum + Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6
+            }
+        }
+        if let tap {
+            after(1) { [engine] in
+                engine?.send(.leftMouseDown, at: CGPoint(x: tap, y: 15))
+                after(0.08) { engine?.send(.leftMouseUp, at: CGPoint(x: tap, y: 15)) }
+            }
+        }
+        after(3) { [self] in
+            if let image = panel?.barImage { save(NSBitmapImageRep(cgImage: image)) } else { log.error("snapshot: no picture") }
+            let before = cpu(), count = engine?.captures ?? 0
+            after(5) { [self] in
+                log.notice("idle for 5 s: \((self.engine?.captures ?? 0) - count) captures, \(Int((cpu() - before) / 5 * 100))% of one core")
+                NSApp.terminate(nil)
+            }
+        }
     }
 }
 

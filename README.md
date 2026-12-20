@@ -14,11 +14,13 @@ This builds the app, puts it in `~/Applications` and opens it. It lives in the m
 
 ## Permissions
 
-- **Screen Recording**, to receive the picture of the bar. icebar only reads the Touch Bar's own display.
+- **Screen Recording**, to take the picture of the bar. icebar only captures the Touch Bar, never your screen.
 - **Accessibility**, to pass your clicks on to the bar.
 
 macOS may ask you to quit and reopen icebar after you allow the first one.
 
 ## Good to know
+
+The picture refreshes about once a second, faster while you type, click or switch apps, so moving things look less smooth than on a real Touch Bar.
 
 The engine is private to Apple: a future macOS can remove it, and an app built this way can't go into the Mac App Store. How it works is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
