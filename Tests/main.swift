@@ -15,6 +15,7 @@ let tests: [(String, () -> Void)] = [
     ("controls", testControls),
     ("essentials", testEssentials),
     ("capture", testCapture),
+    ("settings", testSettings),
 ]
 
 for (name, run) in tests {
