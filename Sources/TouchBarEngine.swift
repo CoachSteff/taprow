@@ -59,6 +59,9 @@ final class TouchBarEngine {
 
     /// "--essentials" ignores the helper's access, to check what people without it get.
     var touchAllowed: Bool { helper.allowed && !CommandLine.arguments.contains("--essentials") }
+    /// Read on every click, so a new choice applies to the next one.
+    let modeStore = TouchModeStore()
+    var forwardsTouches: Bool { TouchMode.forwards(modeStore.mode, helperAllowed: touchAllowed) }
     func probeTouch(_ answer: @escaping (Bool) -> Void) { helper.probe(answer) }
     func askForTouch() { helper.send("ask") }
 
