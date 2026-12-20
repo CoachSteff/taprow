@@ -33,9 +33,10 @@ last_groomed: 2026-12-20
 ### B-015 Put the bar at the screen edge when the Dock is always shown  `P2`
 - Added: 2026-12-20 · source: Steff (screenshot: bar sits above a visible Dock)
 - Done when:
-  1. With "Automatically hide and show the Dock" off, the user can get the bar to the bottom edge in one click from the Taprow menu, without opening System Settings.
-  2. Turning the option off restores the Dock setting the user had before.
-  3. `./test.sh` passes, including a case for the placement rule in `BarLayout.strip`.
+  1. With "Automatically hide and show the Dock" off and the Dock at the bottom, one click on a Taprow menu item turns auto-hide on (`defaults read com.apple.dock autohide` gives 1) and the bar's bottom edge is the screen's bottom edge; checked live under the lock, no System Settings opened.
+  2. Unticking, quitting, and the next launch after `kill -9` each put back the value the user had (stored before the change); `defaults read com.apple.dock autohide` matches it. When auto-hide was already on, Taprow never writes the setting.
+  3. When the Automation request is refused, the item stays unticked, the bar stays above the Dock and the log says why (read in code).
+  4. `./test.sh` passes with cases for the placement rule in `BarLayout.strip` (hidden Dock gives the screen edge) and for the restore decision (original stored, restore after a crash, nothing written when already on), in a file outside main.swift.
 - Cause: `BarLayout.strip` (Sources/BarLayout.swift:10) starts the bar at `visibleFrame.minY`, the top of a visible Dock, by design (B-008). macOS pins the Dock to the screen edge and gives apps no way to reserve space below it, so the bar cannot go underneath a visible Dock.
 - Proposal: a menu item "Hide the Dock while Taprow shows" that turns on Dock auto-hide through System Events (`set autohide of dock preferences to true`, one Automation prompt) and puts it back on quit or untick. A hidden Dock already slides over the bar (window level just below the Dock).
 - Decided: 2026-12-20, Steff accepts that Taprow changes the Dock setting, opt-in and restored.
@@ -44,20 +45,22 @@ last_groomed: 2026-12-20
 ### B-016 Centre the app's buttons in the space left of the Control Strip  `P2`
 - Added: 2026-12-20 · source: Steff (screenshot: typing suggestions sit left, empty middle)
 - Done when:
-  1. On a screen wider than the bar, the app part of the picture (everything right of esc and left of the split) is drawn centred in the space between esc and the Control Strip; esc stays at the left edge, the Control Strip at the right.
-  2. Clicks on the moved part land on the same button as before (typing suggestions, emoji), checked live in TextEdit.
-  3. When the bar cannot be split (slider or full Control Strip open), it still draws and clicks as today.
-  4. `./test.sh` passes with cases for the new `drawn` and `shift` mapping.
+  1. On a screen wider than the bar with the collapsed Control Strip, the app part (right of esc, left of the split) is drawn centred between esc and the Control Strip: a test asserts the gap left and right of it differs by at most 1 point; esc starts at the left edge and the Control Strip ends at the right edge.
+  2. Every x in a drawn part maps back through `shift` to the same picture point it was drawn from (test over the esc, app and Control Strip parts at two screen widths); the gaps give nil.
+  3. Without a split (slider or full Control Strip open) and on a screen no wider than the bar, `drawn` and `shift` return what they return today (test).
+  4. Live in TextEdit, under the lock: a `--snapshot` shows the typing suggestions centred, and a click on a suggestion inserts that word.
+  5. `./test.sh` and `./build.sh` pass.
 - Cause: the picture is Apple's own 1085-point bar. `BarLayout.drawn` and `shift` keep the left part where Apple drew it and move only the Control Strip to the right edge, so all extra screen width becomes an empty gap in the middle.
 - Promoted: 2026-12-20 · by: 261220-polished-birch
 
 ### B-017 Give Taprow a Settings window in the Dayshade style  `P2`
 - Added: 2026-12-20 · source: Steff, reference: CoachSteff/dayshade `Sources/SettingsView.swift`
 - Done when:
-  1. "Settings…" in the Taprow menu (and ⌘, while it is open) opens one window with a sidebar of panes, each with a coloured rounded icon, and content in cards with the switch on the right edge, as in Dayshade.
-  2. Every choice now in the menu is in it: show the bar, Essentials only or every button, open at login, plus the Dock option from B-015 once built; permissions show their state with a button to fix each.
-  3. The menu keeps the quick actions (show the bar, Essentials, quit); setup still opens on first launch.
-  4. Screenshots of each pane, light and dark, rendered the way the setup screens already are.
+  1. "Settings…" (⌘,) in the Taprow menu opens one window, brought to the front and reused when already open, with a sidebar of panes, each with a coloured rounded icon, and content in cards with the switch on the right edge, as in Dayshade `Sources/SettingsView.swift`.
+  2. Every choice in the menu is there and writes the same defaults key the menu reads: show the bar, Essentials or every button (only with Taprow Touch access, as in the menu), open at login, and the Dock option from B-015. Permissions (Screen Recording, Taprow Touch) show their state with a button that opens the right System Settings pane. If the B-018 investigation finds the Control Strip route works, a placeholder pane for it with no editing.
+  3. The menu keeps the quick actions (show the bar, Essentials, quit); with `setupDone` removed, launch still opens setup.
+  4. `Taprow --render-settings <folder>` writes a PNG of each pane, light and dark, the way `--render-setup` does.
+  5. `./test.sh` and `./build.sh` pass.
 - Promoted: 2026-12-20 · by: 261220-polished-birch
 
 ## Open
