@@ -20,6 +20,18 @@ last_groomed: 2026-12-20
 - Sprint: 261220-airy-sequoia · worker: 261220-apt-storm · attempt: 1
 
 
+### B-017 Give Taprow a Settings window in the Dayshade style  `P2`
+- Added: 2026-12-20 · source: Steff, reference: CoachSteff/dayshade `Sources/SettingsView.swift`
+- Done when:
+  1. "Settings…" (⌘,) in the Taprow menu opens one window, brought to the front and reused when already open, with a sidebar of panes, each with a coloured rounded icon, and content in cards with the switch on the right edge, as in Dayshade `Sources/SettingsView.swift`.
+  2. Every choice in the menu is there and writes the same defaults key the menu reads: show the bar, Essentials or every button (only with Taprow Touch access, as in the menu), open at login, and the Dock option from B-015. Permissions (Screen Recording, Taprow Touch) show their state with a button that opens the right System Settings pane. If the B-018 investigation finds the Control Strip route works, a placeholder pane for it with no editing.
+  3. The menu keeps the quick actions (show the bar, Essentials, quit); with `setupDone` removed, launch still opens setup.
+  4. `Taprow --render-settings <folder>` writes a PNG of each pane, light and dark, the way `--render-setup` does.
+  5. `./test.sh` and `./build.sh` pass.
+- Promoted: 2026-12-20 · by: 261220-polished-birch
+- Started: 2026-12-20
+- Sprint: 261220-airy-sequoia · worker: 261220-brisk-chrome · attempt: 1
+
 ## Ready
 
 ### B-003 Guide new users through setup in one window  `P1`
@@ -42,16 +54,6 @@ last_groomed: 2026-12-20
   1. A hidden Dock slides over the bar and stays usable.
   2. The bar follows when screens are added, removed or resized.
 - Progress: 2026-12-20, the bar spans the screen at its own height, right above a visible Dock. macOS keeps the Dock at the screen edge, so nothing can go below a visible one.
-
-### B-017 Give Taprow a Settings window in the Dayshade style  `P2`
-- Added: 2026-12-20 · source: Steff, reference: CoachSteff/dayshade `Sources/SettingsView.swift`
-- Done when:
-  1. "Settings…" (⌘,) in the Taprow menu opens one window, brought to the front and reused when already open, with a sidebar of panes, each with a coloured rounded icon, and content in cards with the switch on the right edge, as in Dayshade `Sources/SettingsView.swift`.
-  2. Every choice in the menu is there and writes the same defaults key the menu reads: show the bar, Essentials or every button (only with Taprow Touch access, as in the menu), open at login, and the Dock option from B-015. Permissions (Screen Recording, Taprow Touch) show their state with a button that opens the right System Settings pane. If the B-018 investigation finds the Control Strip route works, a placeholder pane for it with no editing.
-  3. The menu keeps the quick actions (show the bar, Essentials, quit); with `setupDone` removed, launch still opens setup.
-  4. `Taprow --render-settings <folder>` writes a PNG of each pane, light and dark, the way `--render-setup` does.
-  5. `./test.sh` and `./build.sh` pass.
-- Promoted: 2026-12-20 · by: 261220-polished-birch
 
 ## Open
 ### B-018 Let users customise the Touch Bar, as on a real MacBook Pro  `P3`
