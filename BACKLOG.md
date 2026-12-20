@@ -1,6 +1,6 @@
 ---
-title: Backlog — icebar
-project: icebar
+title: Backlog — Taprow
+project: taprow
 next_id: 7
 last_groomed: 2026-12-20
 ---
@@ -9,9 +9,9 @@ last_groomed: 2026-12-20
 ### B-002 Make every button on the bar work, through a separate touch helper  `P1`
 - Added: 2026-12-20 · source: Steff
 - Done when:
-  1. With the access given to "icebar touch" only, esc, emoji, typing suggestions and the Control Strip react to clicks.
-  2. icebar itself is not in the System & App Protection Override list.
-  3. The helper refuses to run when icebar did not start it, and ends when icebar ends.
+  1. With the access given to "Taprow Touch" only, esc, emoji, typing suggestions and the Control Strip react to clicks.
+  2. Taprow itself is not in the System & App Protection Override list.
+  3. The helper refuses to run when Taprow did not start it, and ends when Taprow ends.
 
 ### B-001 Show the real Touch Bar on screen and make it clickable  `P1`
 - Added: 2026-12-20 · source: Steff
@@ -27,7 +27,7 @@ last_groomed: 2026-12-20
 - Done when:
   1. On first launch one window asks for Screen Recording, says why, and shows the live bar as soon as it is allowed.
   2. Full access is a separate, optional choice that says honestly what it opens; without it brightness, volume, mute and Siri work.
-  3. Before the macOS warning appears, the window shows which name must be on it ("icebar touch") and gives a way to add the helper without pasting a path.
+  3. Before the macOS warning appears, the window shows which name must be on it ("Taprow Touch") and gives a way to add the helper without pasting a path.
   4. Each step ticks itself off when macOS reports the permission; the last step is a tap that visibly works.
   5. The window can be opened again from the menu, and someone who has never seen the app completes it without help.
 - Notes: after B-002 is proven with a real tap. Reference: how Raycast does it.
@@ -43,19 +43,19 @@ last_groomed: 2026-12-20
 ### B-005 Publish the source to the public-repo standard  `P1`
 - Added: 2026-12-20 · source: Steff
 - Done when:
+  0. The name Taprow passed a trademark and domain check.
   1. The `go-public` skill is followed: scan, MIT licence, brand reserved, README notice and badges, issues off, release, then public.
   2. The README says plainly that the app uses private Apple functions, what full access means, and which macOS versions were tested.
   3. Someone without an Apple certificate can build it and see the bar; touches stay off in such a build, because the helper cannot verify who started it. Today such a build shows no bar at all.
-
-### B-006 Settle the public name  `P1`
-- Added: 2026-12-20 · source: session, name search
-- Done when: Steff has chosen the name, and app name, helper name, bundle identifiers and repository use it.
-- Notes: before B-003 and B-004, because the name is on the macOS warning and the permissions hang on the identifier. "Ice Bar" is already a feature of Ice, an open source Mac menu bar app, so "icebar" is easily confused with it.
 
 ## Open
 
 ## Blocked
 
 ## Done
+### B-006 Settle the public name  `P1`
+- Added: 2026-12-20 · source: session, name search
+- Done: 2026-12-20 · Steff chose Taprow; app, helper ("Taprow Touch") and identifiers (`io.github.coachsteff.taprow`, `….taprow.touch`) use it. The old working name, icebar, was easily confused with "Ice Bar" in the app Ice.
+- Notes: no same-named app or project found on Homebrew, the Mac App Store or GitHub. Trademark and domain check still to do, under B-005. The repository gets the name when it is created.
 
 ## Dropped

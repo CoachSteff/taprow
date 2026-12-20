@@ -1,7 +1,7 @@
 import AppKit
 import os
 
-let log = Logger(subsystem: "io.github.coachsteff.icebar", category: "engine")
+let log = Logger(subsystem: "io.github.coachsteff.taprow", category: "engine")
 
 /// Shows the Touch Bar that still ships inside macOS. The helper runs it as a simulated one, through
 /// private API looked up by name, so a macOS version without it gives `init? == nil` instead of a
@@ -18,8 +18,8 @@ final class TouchBarEngine {
 
     private let helper = TouchHelper()
 
-    private let queue = DispatchQueue(label: "icebar.capture", qos: .userInteractive)
-    private let file = FileManager.default.temporaryDirectory.appendingPathComponent("icebar-\(getpid()).png")
+    private let queue = DispatchQueue(label: "taprow.capture", qos: .userInteractive)
+    private let file = FileManager.default.temporaryDirectory.appendingPathComponent("taprow-\(getpid()).png")
     private var lastData: Data?
     private var capturing = false
     private var next: DispatchWorkItem?

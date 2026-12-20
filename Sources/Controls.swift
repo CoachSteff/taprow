@@ -2,7 +2,7 @@ import AppKit
 import AudioToolbox
 import CoreAudio
 
-/// The Control Strip buttons icebar can carry out itself, without permission to control the Mac.
+/// The Control Strip buttons Taprow can carry out itself, without permission to control the Mac.
 enum Control: String {
     case brightness = "com.apple.system.brightness"
     case volume = "com.apple.system.volume"

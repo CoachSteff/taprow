@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         termination?.resume()
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "rectangle.bottomthird.inset.filled", accessibilityDescription: "icebar")
+        statusItem.button?.image = NSImage(systemSymbolName: "rectangle.bottomthird.inset.filled", accessibilityDescription: "Taprow")
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let engine else {
             let alert = NSAlert()
             alert.messageText = "This version of macOS no longer contains the Touch Bar"
-            alert.informativeText = "icebar shows the Touch Bar that is built into macOS, and it isn't here any more."
+            alert.informativeText = "Taprow shows the Touch Bar that is built into macOS, and it isn't here any more."
             alert.runModal()
             NSApp.terminate(nil)
             return
@@ -60,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         add("Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit icebar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit Taprow", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
 
     private func show() {
@@ -87,8 +87,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func allowTouch() {
         let alert = NSAlert()
-        alert.messageText = "Give “icebar touch” full access?"
-        alert.informativeText = "macOS only lets an app press the buttons on the Touch Bar if it may control your whole Mac and reach all your data. Only the small helper “icebar touch” gets that access, not icebar itself, and it does nothing but pass on your touches.\n\nWithout it, brightness, volume, mute and Siri keep working."
+        alert.messageText = "Give “Taprow Touch” full access?"
+        alert.informativeText = "macOS only lets an app press the buttons on the Touch Bar if it may control your whole Mac and reach all your data. Only the small helper “Taprow Touch” gets that access, not Taprow itself, and it does nothing but pass on your touches.\n\nWithout it, brightness, volume, mute and Siri keep working."
         alert.addButton(withTitle: "Continue")
         alert.addButton(withTitle: "Cancel")
         NSApp.activate()

@@ -1,7 +1,7 @@
 import AppKit
 
 /// The live picture. With the helper allowed, every click and drag becomes a touch on the real bar.
-/// Without it, icebar carries out the Control Strip buttons itself and the rest is view-only.
+/// Without it, Taprow carries out the Control Strip buttons itself and the rest is view-only.
 final class BarView: NSView {
     private let engine: TouchBarEngine
     private var image: CGImage?
@@ -93,7 +93,7 @@ final class BarPanel: NSPanel {
 
         let inner: NSView
         if needsPermission {
-            let text = NSTextField(labelWithString: "icebar needs Screen Recording permission to show the Touch Bar. It only looks at the bar, never at your screen.")
+            let text = NSTextField(labelWithString: "Taprow needs Screen Recording permission to show the Touch Bar. It only looks at the bar, never at your screen.")
             text.textColor = .white
             let button = NSButton(title: "Allow…", target: target, action: allow)
             button.appearance = NSAppearance(named: .darkAqua)

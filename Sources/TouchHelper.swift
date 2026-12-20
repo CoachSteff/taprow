@@ -12,7 +12,7 @@ final class TouchHelper {
 
     func start() {
         guard !running else { return }
-        let path = Bundle.main.bundlePath + "/Contents/Helpers/icebar touch.app/Contents/MacOS/icebar touch"
+        let path = Bundle.main.bundlePath + "/Contents/Helpers/Taprow Touch.app/Contents/MacOS/Taprow Touch"
         var input: [Int32] = [0, 0], output: [Int32] = [0, 0]
         guard pipe(&input) == 0, pipe(&output) == 0 else { return }
         var attributes: posix_spawnattr_t?, actions: posix_spawn_file_actions_t?
@@ -23,7 +23,7 @@ final class TouchHelper {
         posix_spawn_file_actions_adddup2(&actions, input[0], 0)
         posix_spawn_file_actions_adddup2(&actions, output[1], 1)
         posix_spawn_file_actions_addinherit_np(&actions, 2)
-        // Without this macOS counts the helper as part of icebar, and icebar itself would need the access.
+        // Without this macOS counts the helper as part of Taprow, and Taprow itself would need the access.
         typealias Disclaim = @convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, Int32) -> Int32
         guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_spawnattrs_setdisclaim"),
               unsafeBitCast(symbol, to: Disclaim.self)(&attributes, 1) == 0 else { log.error("cannot separate the helper"); return }

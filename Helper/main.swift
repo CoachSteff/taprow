@@ -1,22 +1,22 @@
-// icebar touch: the only part of icebar that may hold "System & App Protection Override".
+// Taprow Touch: the only part of Taprow that may hold "System & App Protection Override".
 // It runs the simulated Touch Bar and passes touches on to it. Nothing else: no files, no network,
 // no keyboard, no screen. Keep it that small.
 //
-// icebar starts it and talks to it over a private pipe:
+// Taprow starts it and talks to it over a private pipe:
 //   in:   "down x y", "drag x y", "up x y" in bar points, and "ask" to request the permission
 //   out:  "allowed 0" or "allowed 1"
-// It ends when the pipe closes, so it never outlives icebar.
+// It ends when the pipe closes, so it never outlives Taprow.
 import AppKit
 import Security
 
 setvbuf(stdout, nil, _IOLBF, 0)
 
 func refuse(_ why: String) -> Never {
-    FileHandle.standardError.write(Data("icebar touch: \(why)\n".utf8))
+    FileHandle.standardError.write(Data("Taprow Touch: \(why)\n".utf8))
     exit(1)
 }
 
-/// Only a genuine icebar, signed by the same developer as this helper, may send touches.
+/// Only a genuine Taprow, signed by the same developer as this helper, may send touches.
 func checkParent() {
     var me: SecCode?, meStatic: SecStaticCode?, info: CFDictionary?
     guard SecCodeCopySelf([], &me) == errSecSuccess, let me,
@@ -25,11 +25,11 @@ func checkParent() {
           let team = (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String
     else { refuse("not signed with a developer certificate") }
     var parent: SecCode?, requirement: SecRequirement?
-    let rule = "identifier \"io.github.coachsteff.icebar\" and anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""
+    let rule = "identifier \"io.github.coachsteff.taprow\" and anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""
     guard SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: getppid()] as CFDictionary, [], &parent) == errSecSuccess, let parent,
           SecRequirementCreateWithString(rule as CFString, [], &requirement) == errSecSuccess, let requirement,
           SecCodeCheckValidity(parent, [], requirement) == errSecSuccess
-    else { refuse("not started by icebar") }
+    else { refuse("not started by Taprow") }
 }
 checkParent()
 

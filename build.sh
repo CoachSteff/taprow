@@ -1,28 +1,28 @@
 #!/bin/bash
-# Builds icebar.app into ./build. Pass "install" to also copy it to ~/Applications and launch it.
+# Builds Taprow.app into ./build. Pass "install" to also copy it to ~/Applications and launch it.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 VERSION="$(cat VERSION)"
-APP="build/icebar.app"
+APP="build/Taprow.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 
-swiftc -O -swift-version 5 -target arm64-apple-macos15 -o "$APP/Contents/MacOS/icebar" Sources/*.swift &
+swiftc -O -swift-version 5 -target arm64-apple-macos15 -o "$APP/Contents/MacOS/Taprow" Sources/*.swift &
 MAIN_BUILD=$!
 
-TOUCH="$APP/Contents/Helpers/icebar touch.app"
+TOUCH="$APP/Contents/Helpers/Taprow Touch.app"
 mkdir -p "$TOUCH/Contents/MacOS"
-swiftc -O -swift-version 5 -target arm64-apple-macos15 -o "$TOUCH/Contents/MacOS/icebar touch" Helper/main.swift
+swiftc -O -swift-version 5 -target arm64-apple-macos15 -o "$TOUCH/Contents/MacOS/Taprow Touch" Helper/main.swift
 wait "$MAIN_BUILD"
 cat > "$TOUCH/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>icebar touch</string>
-  <key>CFBundleIdentifier</key><string>io.github.coachsteff.icebar.touch</string>
-  <key>CFBundleExecutable</key><string>icebar touch</string>
+  <key>CFBundleName</key><string>Taprow Touch</string>
+  <key>CFBundleIdentifier</key><string>io.github.coachsteff.taprow.touch</string>
+  <key>CFBundleExecutable</key><string>Taprow Touch</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
@@ -37,9 +37,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>icebar</string>
-  <key>CFBundleIdentifier</key><string>io.github.coachsteff.icebar</string>
-  <key>CFBundleExecutable</key><string>icebar</string>
+  <key>CFBundleName</key><string>Taprow</string>
+  <key>CFBundleIdentifier</key><string>io.github.coachsteff.taprow</string>
+  <key>CFBundleExecutable</key><string>Taprow</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
@@ -68,9 +68,9 @@ echo "Built $APP"
 
 if [[ "${1:-}" == "install" ]]; then
   mkdir -p ~/Applications
-  if pkill -x icebar; then while pgrep -x icebar >/dev/null; do sleep 0.1; done; fi
-  rm -rf ~/Applications/icebar.app
+  if pkill -x Taprow; then while pgrep -x Taprow >/dev/null; do sleep 0.1; done; fi
+  rm -rf ~/Applications/Taprow.app
   cp -R "$APP" ~/Applications/
-  open ~/Applications/icebar.app
+  open ~/Applications/Taprow.app
   echo "Installed to ~/Applications and launched"
 fi
