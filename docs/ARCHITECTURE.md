@@ -32,6 +32,10 @@
 - Once Taprow Touch has access, setup and the menu offer the essentials again. That choice (`touchMode` in the defaults) is read on every click, so forwarding stops at once and comes back without a new grant. Taprow cannot take the access back; only System Settings can, and the screen says so.
 - The window moves to the left edge while System Settings is open, so it doesn't cover the macOS warning.
 
+## Dock
+
+macOS never lets an app draw under a visible Dock, so with the Dock always shown the bar sits right above it. The menu item "Hide the Dock while Taprow shows" (only offered with the Dock at the bottom) turns on the Dock's auto-hide through System Events, which asks for Automation permission once. The bar's window sits just below the Dock's level, so a hidden Dock slides over it and the bar moves to the screen's bottom edge. Taprow records the value it found, and puts it back on untick, on quit and on the next launch after a crash. When auto-hide was already on, Taprow never writes the setting.
+
 ## Pace
 
 Each capture costs about 40 ms of processor time. Taprow captures once a second when idle, five times a second while you type, and continuously for 1.5 seconds after a click or an app switch.

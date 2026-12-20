@@ -50,6 +50,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSAppleEventsUsageDescription</key><string>Taprow turns auto-hide on for the Dock, so the bar can sit at the bottom edge of the screen.</string>
 </dict>
 </plist>
 PLIST
@@ -86,7 +87,8 @@ elif [[ "$IDENTITY" == "-" ]]; then
 fi
 # The hardened runtime keeps other software from loading code into either program.
 codesign --force --options runtime "$STAMP" --sign "$IDENTITY" "$TOUCH"
-codesign --force --options runtime "$STAMP" --sign "$IDENTITY" "$APP"
+# The app may send Apple events to System Events, which the hardened runtime allows only when it says so.
+codesign --force --options runtime --entitlements Resources/Taprow.entitlements "$STAMP" --sign "$IDENTITY" "$APP"
 codesign --verify --strict --deep "$APP"
 echo "Built $APP"
 
