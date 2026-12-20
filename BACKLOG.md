@@ -1,7 +1,7 @@
 ---
 title: Backlog — Taprow
 project: taprow
-next_id: 18
+next_id: 19
 last_groomed: 2026-12-20
 ---
 
@@ -61,6 +61,13 @@ last_groomed: 2026-12-20
 - Promoted: 2026-12-20 · by: 261220-polished-birch
 
 ## Open
+### B-018 Let users customise the Touch Bar, as on a real MacBook Pro  `P3`
+- Added: 2026-12-20 · source: Steff
+- Done when: (not yet defined; first find out which of the two routes work)
+- Route 1, Control Strip: System Settings shows "Customize Control Strip" only on Touch Bar hardware, but the choice lives in `com.apple.controlstrip` (`MiniCustomized`, `FullCustomized`), which Taprow already reads. Taprow could edit it in its own Settings (B-017) and restart ControlStrip. Essentials only knows the four default buttons, so other buttons need Taprow Touch.
+- Route 2, app buttons: "View > Customize Touch Bar…" in apps such as Safari and Mail opens a palette whose items are dragged onto the bar. Untested whether a drag onto Taprow's on-screen bar reaches the simulated Touch Bar.
+- Checked: 2026-12-20, not tried on this Mac yet.
+
 ### B-009 Test on older macOS versions  `P2`
 - Added: 2026-12-20 · source: session, README
 - Done when:
