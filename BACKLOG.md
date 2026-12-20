@@ -23,7 +23,7 @@ last_groomed: 2026-12-20
   3. Brightness also works on external Apple displays.
   4. Clicks land on the right button when an app has added its own to the Control Strip.
   5. Steff confirms it on the Mac Studio.
-- Progress: 20 Dec 2026, built. Cause on the Mac Studio: five narrower buttons instead of four, so clicks landed on the wrong one, and a screen whose brightness the Mac cannot set. Criterion 4 passes on the real pictures of both Macs. Criterion 1 checked in a picture; the messages of 2 and the external display of 3 have not been seen on real hardware.
+- Progress: 20 Dec 2026, built. Cause on the Mac Studio: five narrower buttons instead of four, so clicks landed on the wrong one, and a screen whose brightness the Mac cannot set. Criterion 4 passes on the real pictures of both Macs. Criterion 1 checked in a picture; the messages of 2 and the external display of 3 have not been seen on real hardware. Criterion 5: with the helper on, Steff can use all buttons there.
 
 ### B-002 Make every button on the bar work, through a separate touch helper  `P1`
 - Added: 2026-12-20 · source: Steff
@@ -31,7 +31,7 @@ last_groomed: 2026-12-20
   1. With the access given to "Taprow Touch" only, esc, emoji, typing suggestions and the Control Strip react to clicks.
   2. Taprow itself is not in the System & App Protection Override list.
   3. The helper refuses to run when Taprow did not start it, and ends when Taprow ends.
-- Progress: 20 Dec 2026, with the access on, a tap on the Control Strip arrow expanded it. Steff confirmed esc, emoji and typing suggestions the same day.
+- Progress: 20 Dec 2026, with the access on, a tap on the Control Strip arrow expanded it. Steff confirmed esc, emoji and typing suggestions the same day, and all buttons on the Mac Studio with the signed build.
 
 ### B-001 Show the real Touch Bar on screen and make it clickable  `P1`
 - Added: 2026-12-20 · source: Steff
@@ -51,17 +51,8 @@ last_groomed: 2026-12-20
   4. Each step ticks itself off when macOS reports the permission; the last step is a tap that visibly works.
   5. The helper notices new access without the user restarting Taprow. On 20 Dec 2026 the running helper never reported it; a fresh one did at once.
   6. The window can be opened again from the menu, and someone who has never seen the app completes it without help.
-- Progress: 20 Dec 2026, built; all screens checked as pictures, light and dark, and fresh copies of both programs report their access. Still to prove on a Mac or user account without any permission: the whole route, dragging the helper into the list, and the step ticking itself off.
+- Progress: 20 Dec 2026, built; all screens checked as pictures, light and dark, and fresh copies of both programs report their access. Steff completed it on the Mac Studio, but overlooked the icon to drag and added the helper in System Settings instead. So the drag is untested and not obvious enough. Still to prove: the drag, the steps ticking themselves off, and someone new doing it without help.
 - Notes: reference is how Raycast does it.
-
-### B-004 Build a signed, notarized app that opens on any Mac  `P1`
-- Added: 2026-12-20 · source: Steff
-- Done when:
-  1. App and helper are signed with a Developer ID Application certificate, hardened runtime and secure timestamp.
-  2. Apple notarizes the build, the ticket is stapled, and `spctl --assess` accepts it.
-  3. A downloaded copy opens on a Mac that never built it, and the helper starts there.
-- Progress: 20 Dec 2026, `release.sh` written. Without the certificate it stops with a clear message; signing with Apple's timestamp and the zip round trip pass with the development certificate. The same day Apple accepted the 0.1.0 build: criteria 1 and 2 are met, also for a copy marked as downloaded. Criterion 3 still needs another Mac.
-- Notes: the MacBook Pro M5 has the certificate and the notary login `taprow-notary`. Changing certificate or bundle name means granting the permissions again. Example: `biep/scripts/share-app.sh`.
 
 ### B-005 Publish the source to the public-repo standard  `P1`
 - Added: 2026-12-20 · source: Steff
@@ -76,6 +67,11 @@ last_groomed: 2026-12-20
 ## Blocked
 
 ## Done
+### B-004 Build a signed, notarized app that opens on any Mac  `P1`
+- Added: 2026-12-20 · source: Steff
+- Done: 2026-12-20 · `./release.sh` makes the zip. Apple accepted it, `spctl` reports "Notarized Developer ID", and on the Mac Studio, which never built it, the app and the helper both work.
+- Notes: the MacBook Pro M5 has the certificate and the notary login `taprow-notary`. Changing certificate or bundle name means granting the permissions again.
+
 ### B-006 Settle the public name  `P1`
 - Added: 2026-12-20 · source: session, name search
 - Done: 2026-12-20 · Steff chose Taprow; app, helper ("Taprow Touch") and identifiers (`io.github.coachsteff.taprow`, `….taprow.touch`) use it. The old working name, icebar, was easily confused with "Ice Bar" in the app Ice.
