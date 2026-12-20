@@ -11,6 +11,7 @@
 | `Sources/SetupWindow.swift` | The setup window and its four steps |
 | `Sources/main.swift` | Menu bar item, setup, permissions, login item, clean shutdown, checks |
 | `Resources/draw-icons.swift` | Draws both icons |
+| `Tests/`, `test.sh` | The tests, run with `./test.sh` |
 
 ## What was learned about the engine (macOS 27.3, M5 Pro, no physical Touch Bar)
 
@@ -36,7 +37,9 @@ Each capture costs about 40 ms of processor time. Taprow captures once a second 
 
 ## Checks
 
-Quit Taprow first, then:
+`./test.sh` compiles the code in `Sources/` (without its `main.swift`) together with `Tests/` and runs every test. It needs no permission and leaves the running app alone. A new test file adds its function to the list in `Tests/main.swift`.
+
+For the live checks, quit Taprow first, then:
 
 ```bash
 open -W ~/Applications/Taprow.app --args --snapshot /tmp/bar.png --tap 905 --selftest
