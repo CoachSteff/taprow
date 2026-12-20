@@ -90,9 +90,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             item.state = on ? .on : .off
         }
         add("Show Touch Bar", #selector(toggle), on: panel?.isVisible == true)
-        // Only with the Dock at the bottom: a Dock on the side never covers the bar's edge.
-        let dock = SystemDock()
-        if dock.atBottom { add("Hide the Dock while Taprow shows", #selector(toggleDock), on: dock.autohide) }
+        // Only with the Dock at the bottom: a Dock on the side never covers the bar's edge. A Dock the user
+        // hides themselves already leaves the edge free, so the item shows only while it can do something.
+        let dock = SystemDock(), hiddenByTaprow = DockChoice().original != nil
+        if dock.atBottom, hiddenByTaprow || !dock.autohide {
+            add("Hide the Dock while Taprow shows", #selector(toggleDock), on: hiddenByTaprow)
+        }
         menu.addItem(withTitle: "Essentials", action: nil, keyEquivalent: "").submenu = essentials.menu
         menu.addItem(.separator())
         // Only once Taprow Touch has access; before that, setup is the way to every button.
@@ -125,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     @objc private func toggleDock() {
-        if SystemDock().autohide { DockChoice().restore() } else { DockChoice().hide() }
+        if DockChoice().original != nil { DockChoice().restore() } else { DockChoice().hide() }
         // The Dock changes the visible area a moment after the write, so place the bar again then.
         for delay in [0.3, 1.5] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.panel?.fit() }
